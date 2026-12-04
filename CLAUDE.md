@@ -1,0 +1,45 @@
+# ORIE 4340 HW 10, Team 2: rules for anyone (or any AI agent) working in this repo
+
+The goal is one model that every teammate agrees on, built from the same rules and giving the same optimal plan.
+
+## What is the standard
+
+1. `notes/model-spec.md` (statements S1-S80) is the definition of a correct model. Cite the S number when you encode a
+   rule. If the spec is silent or wrong, do not quietly pick a reading: add it to `notes/spec_review.md` and raise it
+   with the team. Change the spec only after the team agrees.
+2. `notes/questions-and-answers.md` holds Doug's numbered answers. The HW 9 sheet and letter come next. An earlier
+   week's letter counts only where those are silent.
+3. Open questions stay open until someone checks with Doug or Brenda (now: the courier pair, O8).
+
+## Code
+
+- AMPL. Solver HiGHS by default (`option solver highs; option highs_options 'mip:gap=0 mip:gapabs=0';`). Gurobi or
+  CPLEX may be swapped in with one line. Final run: tight gap, up to 15 minutes.
+- Minimal and readable: the most correct model in the fewest clear lines. One balance row per item and place, course
+  notation (x made, y shipped, u stock, z batches bought, w cash). Short comments that say why. No defensive bloat.
+- Every `.dat` starts with a comment naming it and its purpose, then `# expected: ...`.
+- Units: fabric and casing in inches (yards x 36), people time in minutes, money in dollars.
+- An assumption the spec leaves open becomes a parameter with a comment, so a what-if is one line.
+
+## Folders
+
+```
+models/<name>/   each person's HW 9 model as handed in; do not edit someone else's folder
+notes/           spec, Doug's answers, spec_review.md, adjustments.md (what changed and why, newest at the bottom)
+tests/           tiny cases with the hand answer written first, same set and parameter names for every model
+final/           the converged model, data, run file and results
+```
+
+## Comparing models
+
+Every model writes its plan as `plan_<name>.csv` with the header `kind,item,where,day,via,qty`, so plans can be diffed
+row by row. `kind` is BUY, MAKE, SHIP, PACK, MOVE, TRIP, JANEY, CASH or PROFIT; `day` is the December date (3-8);
+`where` is Garage/Studio (MAKE, BUY), Store/Online/DogShow (SHIP), G2S/S2G (MOVE). Only nonzero rows.
+
+Order of work: equitability off, same data, tiny tests agree, then full data, then skinny versions where the full data
+still disagrees. Record every fix in `notes/adjustments.md`.
+
+## Do not
+
+- Do not commit solver logs, large outputs, personal details or chat screenshots.
+- Do not force-push or rewrite history.

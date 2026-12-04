@@ -22,6 +22,8 @@ S6: The week starts with $400. [A59, A75].
 
 S7: No cash balance is required at the end of 8 December. [A75].
 
+S81: Cash is at least 0 after each morning's payments. [HW5 letter, A59]. A75 removes only the balance required at the end of the week. [S7]. Those payments are the purchases paid that morning, the seamstress, Janey, and a courier trip paid that morning. [S14, S37, S46, S61].
+
 S8: A store sale is paid upon delivery. [A60]. In a one-period model the check goes in the next morning, so it cannot pay for an earlier purchase. [timing]. A60 does not name that morning.
 
 S9: An online sale is paid the morning the box is dropped off, including when it was packed on an earlier day. [A60, assumption]. A81's pack morning is not used when the two mornings differ.
@@ -34,9 +36,13 @@ S12: No answer states a fee for Grandpa. [A56]. A model must not invent one.
 
 S13: Do not pay Doug a daily cash wage. [A61]. No weekly amount is given. A74's $5 an hour is a modeling artifact so his time is cheaper than Janey's, not cash leaving the wallet. A non-cash tie-break is not ruled out.
 
+S82: Reported profit is the sheet price of every order filled in the week, including the show, minus purchases, shipping, the seamstress, Janey's wages, and courier fees. [A49, A50, A60, A111]. A late store or online sale earns the full sheet price. There is no salvage. [S72]. Equitability is off. [HW10 handout]. A tie-break, including Doug's $5 an hour and a steering weight, is named once and is not part of reported profit. [A61, A74, S13].
+
 S14: Janey is paid $20 per hour for the hours she is hired, when she arrives. [HW7 letter, A51]. A51 keeps the earlier payment conditions and changes only the daily caps.
 
 S15: On a day Janey is hired, she is paid for at least 4 hours. [HW7 letter, A51].
+
+S83: Janey's hired hours are whole hours: 0 or 4 on Wednesday, and 0 or 4 through 10 on every other date. [HW7 letter, A51, S15, S22]. Units made, filled, and bought, batches, boxes, and trips are whole numbers. Fabric in inches may be continuous.
 
 ## Labor
 
@@ -108,7 +114,7 @@ S44: Quilt tops are bought finished, in three sizes, at $15, $25, and $35. The s
 
 S45: All three sizes may be purchased, including sizes with no order this week. [A70].
 
-S46: She is paid on the order day, delivers two days later, can deliver on any date that has an order, delivers to the garage, and charges no delivery fee. [A26, A27, A71]. Each size has a minimum order of 3 and a maximum of 5 per day. [A25]. A109 adds "no substitution." No answer says whether one shared limit covers the sizes. That question was left blank.
+S46: She is paid on the order day, delivers two days later, can deliver on any date that has an order, delivers to the garage, and charges no delivery fee. [A26, A27, A71]. Each size has a minimum order of 3 and its own maximum of 5 that day. [A25, A109]. There is no substitution between sizes. [A109].
 
 S47: The only quilt-top sale this week is the small top at the dog show for $30. [A22, HW9 sheet].
 
@@ -152,7 +158,7 @@ S64: A good may be made and packed on the same day it is dropped, when the drop 
 
 S65: A box on the morning pickup cannot contain a material that arrives on that pickup, or a good finished that same day. [timing]. The purchase is still on that truck when the box would have to be at the shipping place. A bed assembled that morning is finished that day.
 
-S66: Doug may drive to the studio and back in 2.5 hours instead of paying the courier for the loads on that ride. He may drive in the morning, in the afternoon, or both. Each ride is 2.5 hours. Omitting either ride is allowed. [A68].
+S66: Doug may drive to the studio and back in 2.5 hours instead of paying the courier for the loads on that ride. He may drive in the morning, in the afternoon, or both. Each ride is 2.5 hours. Omitting either ride is allowed. A model may leave the drive out entirely. [A68]. S79 and S80 apply only when a ride is used.
 
 S79: A morning ride leaves and returns before Janey starts. Doug may take materials already at the garage, including that morning's pickup. He may not take a good he makes later that day. Janey may use the outbound load today. He may bring back only what was already at the studio, including leftovers and scrap, and he may use that return today. He may not bring back a good she makes today. The courier does not make this morning return. [A43, A68].
 
@@ -160,13 +166,13 @@ S80: An afternoon ride leaves after both have finished. Doug may take materials 
 
 S67: Inspection takes no Doug time. [A67].
 
-S68: Fleece scrap may ride back, because the pillow uses it. Mesh scrap has nothing to be made into once bags are gone, so it does not need to ride back. [A66, A76, HW5 letter, HW9 sheet].
+S68: Fleece scrap may ride back, because the pillow uses it. [S84]. Mesh scrap has nothing to be made into once bags are gone, so it does not need to ride back. [A66, A76, HW5 letter, HW9 sheet].
 
 S69: Fleece, mesh, and casing left from a bundle that was delivered to the studio may ride back to the garage. [logic, A8, A13, A43]. The bundle arrives whole. Sending a smaller morning load does not keep those yards at the garage. Doug serges at the garage, so the yards are used there. [A48, HW9 sheet].
 
 ## Demand and stock
 
-S70: Store and online orders may be filled late, through 8 December. Dog-show orders may not. [A50, S4]. Every order is a sales opportunity. The model may ship less than the sheet quantity. [A111].
+S70: Store and online orders may be filled late, through 8 December. Dog-show orders may not. [A50, S4]. An order is not filled before its date. Amount filled through a date is at most amount ordered through that date. [A50, HW9 sheet]. A show sale is on 7 December only. [S4, S11]. Every order is a sales opportunity. The model may ship less than the sheet quantity. [A111].
 
 S71: Opening quantities and this week's orders are the HW9 sheet. [A11, HW9 sheet].
 
@@ -182,11 +188,13 @@ S73: Tops and frames use the HW4 bill. The HW6 bill repeats those counts. [assum
 | Medium | 24             | 108            | 4 legs, two 30-inch rods, two 24-inch rods |
 | Small  | 18             | 84             | 4 legs, two 24-inch rods, two 18-inch rods |
 
+S84: A small fleece top makes one fleece piece where it is sewn. A pillow uses one piece and no other material. The week starts with none. [HW5 letter, HW7 data, A66, A77]. Medium and large tops leave no piece. A piece made at the studio may be used there or may ride back. [S25, S68].
+
 S74: The HW2 loop counts are not used. [A63, S33]. That letter is earlier than A63.
 
 S75: One online box holds one unit sold. A named bundle is one end item and fits in one box. Two demand lines do not share a box. [A85, A88, A89, A90].
 
-S76: An online bed ships as a kit. The top is made, and the kit items are boxed with it. The bed is not assembled for that shipment. The boxing is the 5 minutes in S55. [A86, A87]. The question is in the online section. A store bed is still assembled. [S29]. A quilt bed keeps S48.
+S76: An online bed ships as a kit. The top is made, and the kit items are boxed with it. The bed is not assembled for that shipment. The boxing is the 5 minutes in S55. [A86, A87]. The question is in the online section. A store bed is still assembled. [S29]. A show bed is assembled, at the same minutes as the store bed of that size. [A47, A86]. A quilt bed keeps S48. The spoiled bundle stays unassembled. [S31].
 
 S77: A metal bundle may be bought. It is 10 of the 30-inch rods, 10 of the 36-inch rods, and 20 legs, for $200, and the batch size is 1. [A93]. The answer calls it a metal bundle and does not mention plastic, so the rods and the legs are the metal ones. The sheet's separate rod and leg purchases stay. [A94, S35].
 
@@ -214,13 +222,13 @@ O8. The courier's two prices. [A39, A83, A99]. They are not settled. The working
 
 ## Optimizations
 
-These cuts make the feasible set smaller and leave an optimal plan in place. They are not business rules. A running cash cap is not one of them.
+These cuts make the feasible set smaller and leave an optimal plan in place. They are not business rules. A running cash cap is not one of them. Non-negative cash is S81.
 
 **No van on 8 December whose load cannot be used.** The afternoon ride arrives after the week. A morning outbound can be sewn, and the result cannot get home in time to be sold. Drop those. The morning return of stock already at the studio can still be used that day, so it stays.
 
 **Cap the carry of a made good by what can still be sold or used.** On each day, the overnight carry of a bed, a top, or a pillow is at most the later sales and recipes that consume it. The last-day cap in S39 is the last row of this. A plan that carries more has another plan that does not make the extra unit. The count has to include every later use.
 
-**Move only goods the other place can use.** The morning van carries fleece, mesh, casing, and loops. The return van carries the tops, the pillow inputs, fleece scrap, fleece, mesh, and casing. Beds, frames, rods, legs, boxes, and packed kits stay at the garage. Mesh scrap rides back only while a bag can still be made. Lawrence already limits both lists.
+**Move only goods the other place can use.** The morning van carries fleece, mesh, and casing. The return van carries the six tops, the pillow, fleece pieces, fleece, mesh, and casing. Beds, frames, rods, legs, boxes, and packed kits stay at the garage. Lawrence already limits both lists.
 
 **No empty courier trip and no empty drive.** Either costs a fee or 2.5 hours and moves nothing. Do not copy this onto the pickup or the delivery. An online box can be the only reason that trip runs.
 
@@ -280,9 +288,7 @@ S27 breaks. `data.py` lines 864–882.
 
 S52 breaks. `data.py` lines 190 and 201 are zeros. Plan difference.
 
-**Add Doug's optional drive to the studio and back, 2.5 hours of his time.** A solution may still omit the drive.
-
-S66 breaks. `data.py` lines 1133–1162 are the two paid vans. `data_loader.py` lines 1353–1362 charge money only. There is no 150-minute use of Doug's time. Plan difference.
+**The 2.5-hour drive may be left out.** [S66, A68]. Leaving it out does not break S66. `data.py` lines 1133–1162 are the two paid vans, and `data_loader.py` lines 1353–1362 charge money only.
 
 **Ship an online bed as a kit.** Box the made top with the kit items, and do not require the assembled bed. Store beds stay assembled.
 
@@ -392,9 +398,7 @@ S74 breaks. Those counts are the HW2 loop counts. Same rows.
 
 S58 breaks. `hw9_input.dat` lines 342–343 charge 50 to the studio and 30 back. `HW9.dat` lines 1634–1637 match. Plan difference.
 
-**Add Doug's optional drive to the studio and back, 2.5 hours of his time.** A solution may still omit the drive.
-
-S66 breaks. `hw9_input.dat` lines 341–344 are the two paid vans. `HW9.dat` lines 1630–1637 are Doug's pickup, Doug's delivery, and those vans. None is 150 minutes. Plan difference.
+**The 2.5-hour drive may be left out.** [S66, A68]. Leaving it out does not break S66. `hw9_input.dat` lines 341–344 are the two paid vans. `HW9.dat` lines 1630–1637 are Doug's pickup, Doug's delivery, and those vans. None is 150 minutes.
 
 **Let a large box fill a pack that now requires a small box.**
 
@@ -512,9 +516,7 @@ S63 breaks. `hw9_model.py` lines 303–305 force every ship, including online, t
 
 S10 breaks. Online ship requires `DoesShip` (`hw9_model.py` lines 303–305). Last night's finished goods cannot leave on the pickup. Plan difference.
 
-**Add Doug's optional drive to the studio and back, 2.5 hours of his time.** A solution may still omit the drive.
-
-S66 breaks. `hw9_data_operations.py` lines 468–484 are paid courier moves. None spends 150 minutes of Doug's time. Plan difference.
+**The 2.5-hour drive may be left out.** [S66, A68]. Leaving it out does not break S66. `hw9_data_operations.py` lines 468–484 are paid courier moves. None spends 150 minutes of Doug's time.
 
 **Add the ride home for fleece scrap, fleece, mesh, and casing.**
 

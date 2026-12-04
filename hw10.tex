@@ -1,0 +1,123 @@
+\documentclass{article}
+
+\RequirePackage[T1]{fontenc}
+\RequirePackage{libertine}
+\RequirePackage{parskip}
+\RequirePackage[margin=1in]{geometry}
+\geometry{letterpaper, top=20mm, left=20mm, right=20mm, bottom=20mm, footskip=0.75cm, headsep=6mm}
+\RequirePackage{enumitem}
+\RequirePackage{xcolor}
+\RequirePackage{fancyhdr}
+\RequirePackage{scrextend}
+\RequirePackage{hyperref}
+
+\pagestyle{fancy}
+\renewcommand{\headrulewidth}{0.5pt}
+\fancyhf{}
+\lhead{Team 2}
+\rhead{ORIE 5340: Homework 10}
+\fancyfoot[C]{\thepage}
+
+\newcommand{\classnum}{ORIE 5340}
+\newcommand{\classname}{Applications of Optimization}
+\newcommand{\semester}{Fall 2026}
+\newcommand{\hwnum}{10}
+\renewcommand{\title}{Reconciliation of Models}
+\newcommand{\duedate}{December 9}
+
+\setlength\fboxrule{1.5pt}
+\setlength{\fboxsep}{7pt}
+\newlength\courseheader
+\setlength\courseheader\textwidth
+\addtolength\courseheader{-23.6pt}
+
+\AtBeginDocument{%
+	\setlength\courseheader\textwidth
+	\addtolength\courseheader{-23.6pt}%
+	\thispagestyle{plain}%
+	\fbox{%
+		\large \parbox{\courseheader}{%
+			\vspace{1.25mm}%
+			\classname \hfill HW\hwnum: {\it \title} \\
+			\classnum\ -- \semester \hfill \textbf{Due: \duedate}%
+		}%
+	}%
+	\par\vspace{6pt}%
+	\noindent\hspace{10pt}%
+	\begin{tabular}{@{}l@{\hspace{1.6em}}l@{}}
+		\textbf{Arka Ghosh} & \textbf{NetID:} ag2784 \\
+		\textbf{Jiahui Liu} & \textbf{NetID:} jl4696 \\
+		\textbf{Lawrence Granda} & \textbf{NetID:} lg626 \\
+		\textbf{Skylar Weirens} & \textbf{NetID:} smw373 \\
+		\textbf{Sulenur Asal} & \textbf{NetID:} sa2455 \\
+	\end{tabular}%
+	\par\vspace{8pt}%
+	\hrule height 1.5pt%
+	\vspace{15pt}%
+}
+
+\newcounter{pcount}
+\newenvironment{problem}
+{\refstepcounter{pcount}\textbf{Problem \arabic{pcount}:}}
+{\newpage}
+\newenvironment{problem*}
+{\refstepcounter{pcount}\textbf{Problem \arabic{pcount}:}}
+{\vspace{15pt}}
+
+\begin{document}
+
+\paragraph{Scenario.}
+
+As a team, consider the set of models produced by your teammates. The task is to identify differences in the optimal solutions produced by these models, to trace those differences to either model elements or to the data, and to correct each model and data set until their optimal solutions converge.
+
+
+\paragraph{Guidance.}
+
+This approach is not required. It has been effective.
+
+\begin{enumerate}[leftmargin=1.6em]
+	\item First ensure that equability is turned off in all models, either by eliminating the constraints or by setting the parameters (epsilon very large, Betaweight 0, Slices 1).
+
+	\item If you are still using SCIP, switch to Gurobi or CPLEX. A free academic license is available for either. See Doug, or email Momo, if you need help.
+
+	\item Share the questions you asked Doug, his answers, and how you dealt with those answers in either the data (most can be dealt with there) or the code. The answers given were consistent, so the final model and data should reflect all questions asked by any member of the team.
+
+	\item Also share any assumptions underlying each model or data set, typically for the questions you did not ask. Update the data sets and re-run all models.
+
+	\item Every team member should examine models they did not write for set and parameter names, and update their own test sets to match the set and parameter names in each model. This can be done individually, outside of group meetings. For runs on these small data sets, use the solver's default convergence settings (so MIPGAP is essentially 0). Compare the results of each model on each test set. For each difference in the results (all variables, not just revenue and profit), track down the source, agree on a way to fix it, and update the models involved.
+
+	\item Once the models agree on the tiny test cases, try running on the full data. If the models produce the same or very similar results (same revenue and profit, clearly feasible solutions), do one last run at tight tolerances and adequate solve time.
+
+	\item If the models do not agree on the full data, create some skinny versions of it: fewer products and resources, fewer time periods (but at least 3), and less available time for the workers. Otherwise the solution will probably be to make and ship all demand. Track down the sources of the differences. Keep at least 2 products and make sure they share a resource. Eliminating all medium and large products, and considering only 4 days, has worked before.
+
+	\item Other ideas:
+	      \begin{enumerate}[leftmargin=1.4em]
+		      \item If you are getting the same profit and revenue but different plans, try adjusting prices, costs, or minimum order quantities to increase the likelihood of unique solutions. You can also increase or decrease the starting supply of materials, including money.
+		      \item Compare sets, including computed sets.
+		      \item Compare parameter values, in case the error is in the data reading or translation.
+	      \end{enumerate}
+\end{enumerate}
+
+\newpage
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%------ PROBLEM 1 ------%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{problem*}
+	Your converged model, data set, and any other files needed to replicate your results go to Canvas. A short file with instructions for someone running the file would be useful too. These do not need to be in the pdf. Submit them to Canvas.
+\end{problem*}
+
+\newpage
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%------ PROBLEM 2 ------%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{problem*}
+	A pdf with your final results, presented in a nice format for sharing with a client: a purchase plan, a worker schedule, a shipment and delivery plan, and a production plan, along with revenue, cost, and profit. For this final run, set the optimality criteria to small values and give the solver up to 15 minutes on the fastest available computer. This goes in Gradescope.
+\end{problem*}
+
+\newpage
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%------ PROBLEM 3 ------%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{problem*}
+	A document describing the differences you found and the adjustments you made. Be concise. Enough to understand the process you used and the significant changes you made. This goes in Gradescope.
+\end{problem*}
+
+
+\end{document}

@@ -1,6 +1,6 @@
 # ORIE 4340 HW 10, Team 2
 
-Arka, Jiahua, Lawrence, Skyler, Sulenur. Due **Wednesday, December 9**.
+Arka, Jiahua, Lawrence, Skylar, Sulenur. Due **Wednesday, December 9**.
 
 The job: take the five HW 9 models, find out why their optimal plans differ, trace each difference to the model or the
 data, and fix them until they all give the same answer. The modeling for the individual part (airline rebooking) is done

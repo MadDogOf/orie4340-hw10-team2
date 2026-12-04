@@ -1,0 +1,14 @@
+.DS_Store
+*.gz
+*.fls
+*.log
+*.out
+*.aux
+*.fdb*
+*.synctex*
+*.bbl
+*.blg
+*.toc
+*.nav
+*.snm
+*__pycache__*

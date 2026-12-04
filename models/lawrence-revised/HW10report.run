@@ -1,0 +1,120 @@
+# Text plan, in the same spirit as Skylar's HW9report.run.
+# Run this while Execute still holds a solution.
+# Actual profit is S82. Value, printed under it, is the steered tie-break.
+
+set SHIP_OPS := {o in OPERATIONS: match(o, "Ship") = 1};
+set WORKER_BUY := {"Acquire::Doug", "Acquire::Janey", "Acquire::Sew", "Acquire::Serge"};
+
+param Revenue;
+param MaterialSpend;
+param LaborSpend;
+param CourierSpend;
+param EndCash;
+param ordered;
+param shipped;
+let Revenue :=
+    sum {(t, o) in ACTIVE, (o, r) in BOP: o in SHIP_OPS && (r = "Money" || r = "Receivable")}
+        produce[o, r] * Execute[t, o];
+let MaterialSpend :=
+    sum {(t, o) in ACTIVE: match(o, "Acquire::") = 1 && !(o in WORKER_BUY) && (o, "Money") in BOR}
+        usage[o, "Money"] * Execute[t, o];
+let LaborSpend :=
+    sum {(t, o) in ACTIVE: o in WORKER_BUY && (o, "Money") in BOR}
+        usage[o, "Money"] * Execute[t, o];
+let CourierSpend :=
+    sum {(t, o) in ACTIVE: match(o, "Courier::") = 1 && (o, "Money") in BOR}
+        usage[o, "Money"] * Execute[t, o];
+let EndCash := Execute["Settlement", "CashOut"];
+
+printf "\n================ DOUG'S PLAN ================\n";
+printf "Total revenue            %10.2f\n", Revenue;
+printf "  materials bought       %10.2f\n", MaterialSpend;
+printf "  labor (Janey)          %10.2f\n", LaborSpend;
+printf "  courier                %10.2f\n", CourierSpend;
+printf "Actual profit            %10.2f\n", Revenue - MaterialSpend - LaborSpend - CourierSpend;
+printf "Cash at end of week      %10.2f\n", EndCash;
+printf "(Objective, with decay and steering: %.2f)\n", Value;
+
+for {t in OP_TIME} {
+    printf "\n---------------- %s ----------------\n", t;
+    printf "Doug buys %.0f h and works %.2f h; Janey buys %.0f h and works %.2f h\n",
+        if (t, "Acquire::Doug") in ACTIVE then Execute[t, "Acquire::Doug"] else 0,
+        (sum {(t, o) in ACTIVE: (o, "Doug") in BOR && o != "Idle::Doug"} usage[o, "Doug"] * Execute[t, o]) / 60,
+        if (t, "Acquire::Janey") in ACTIVE then Execute[t, "Acquire::Janey"] else 0,
+        (sum {(t, o) in ACTIVE: (o, "Janey") in BOR && o != "Idle::Janey"} usage[o, "Janey"] * Execute[t, o]) / 60;
+
+    printf "Buy:";
+    for {(t, o) in ACTIVE: match(o, "Acquire::") = 1 && !(o in WORKER_BUY) && Execute[t, o] > 0.5}
+        printf "  %s %.0f", substr(o, 10), Execute[t, o];
+    printf "\n";
+
+    printf "Doug trips: pickup %.0f, delivery %.0f, morning drive %.0f, afternoon drive %.0f\n",
+        if (t, "PickupTrip") in ACTIVE then Execute[t, "PickupTrip"] else 0,
+        if (t, "DeliveryTrip") in ACTIVE then Execute[t, "DeliveryTrip"] else 0,
+        if (t, "DriveMorning") in ACTIVE then Execute[t, "DriveMorning"] else 0,
+        if (t, "DriveAfternoon") in ACTIVE then Execute[t, "DriveAfternoon"] else 0;
+
+    printf "Boxes used: small %.0f, large %.0f\n",
+        sum {(t, o) in ACTIVE: o = "UseSmallBox" || match(o, "MorningSmallBox::") = 1} Execute[t, o],
+        sum {(t, o) in ACTIVE: o = "UseLargeBox" || match(o, "MorningLargeBox::") = 1
+            || ((o, "Garage::LargeBox") in BOR && match(o, "Make::Packed") = 1)}
+            (if (o, "Garage::LargeBox") in BOR then usage[o, "Garage::LargeBox"] else 1) * Execute[t, o];
+
+    printf "Make at GARAGE (Doug):";
+    for {(t, o) in ACTIVE: Execute[t, o] > 0.5 && match(o, "Make::") = 1
+            && match(o, "Make::Packed") != 1 && match(o, "MakePickup") != 1
+            && match(o, "MakeDelivery") != 1
+            && substr(o, length(o) - 7, 8) != "::Studio"}
+        printf "  %s %.0f", substr(o, 7), Execute[t, o];
+    printf "\n";
+
+    printf "Make at STUDIO (Janey):";
+    for {(t, o) in ACTIVE: Execute[t, o] > 0.5 && substr(o, length(o) - 7, 8) = "::Studio"}
+        printf "  %s %.0f", substr(o, 7), Execute[t, o];
+    printf "\n";
+
+    printf "Morning van to studio:";
+    for {(t, o) in ACTIVE: Execute[t, o] > 0.5 && match(o, "Transfer::GarageToStudio::") = 1}
+        printf "  %s %.0f", substr(o, 27), Execute[t, o];
+    printf "\n";
+
+    printf "Morning drive home:";
+    for {(t, o) in ACTIVE: Execute[t, o] > 0.5 && match(o, "Transfer::Morning::") = 1}
+        printf "  %s %.0f", o, Execute[t, o];
+    printf "\n";
+
+    printf "Afternoon drive to studio:";
+    for {(t, o) in ACTIVE: Execute[t, o] > 0.5 && match(o, "Transfer::Afternoon::") = 1}
+        printf "  %s %.0f", o, Execute[t, o];
+    printf "\n";
+
+    printf "Night van home:";
+    for {(t, o) in ACTIVE: Execute[t, o] > 0.5 && match(o, "Transfer::StudioToGarage::") = 1}
+        printf "  %s %.0f", substr(o, 27), Execute[t, o];
+    printf "\n";
+
+    printf "Ship:";
+    for {(t, o) in ACTIVE: o in SHIP_OPS && Execute[t, o] > 0.5}
+        printf "  %s %.0f", o, Execute[t, o];
+    printf "\n";
+}
+
+printf "\n--- Quilt tops: order on -> arrives on ---\n";
+for {(r, t, o, s) in ARRIVAL: match(o, "Acquire::") = 1 && match(r, "Quilt") > 0
+        && (s, o) in ACTIVE && Execute[s, o] > 0.5}
+    printf "  %s: order %.0f on %s -> arrives %s\n", substr(o, 10), Execute[s, o], s, t;
+
+printf "\n--- Left over at settlement ---\n";
+for {o in OPERATIONS: match(o, "TerminalHold::") = 1 && ("Settlement", o) in ACTIVE
+        && Execute["Settlement", o] > 0.5}
+    printf "  %s %.0f\n", substr(o, 15), Execute["Settlement", o];
+
+printf "\n--- Delivered and unmet ---\n";
+printf "  %-28s %8s %8s %8s\n", "order", "demand", "shipped", "unmet";
+for {r in RESOURCE: match(r, "Demand::") = 1} {
+    let ordered := sum {t in TIME} supply[r, t];
+    let shipped := sum {(t, o) in ACTIVE: o in SHIP_OPS && (o, r) in BOR}
+        usage[o, r] * Execute[t, o];
+    if ordered > 0.5 then
+        printf "  %-28s %8.0f %8.0f %8.0f\n", substr(r, 9), ordered, shipped, ordered - shipped;
+}

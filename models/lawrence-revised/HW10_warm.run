@@ -1,0 +1,18 @@
+# Build the operations, start Gurobi from a solution JSON, and write that JSON again.
+# The JSON defaults to results/HW10.sol.json. Override it with WARM=path ampl HW10_warm.run.
+reset;
+option solver gurobi;
+option gurobi_options 'timelim=180 mipstart=1 mipgap=0.001 mipgapabs=0.49 threads=4 outlev=1 bestbound=1';
+suffix bestbound OUT;
+model business.mod;
+data HW10.dat;
+include load.run;
+shell 'python3 warm_json.py';
+model HW10.mod;
+let {(t, o) in ACTIVE: o not in INTEGER_OPS} Execute[t, o].relax := 1;
+include results/warm_lets.run;
+let {(t, o) in ACTIVE: op_min[o] > 1} Used[t, o] := if Execute[t, o] > 1e-6 then 1 else 0;
+solve;
+display solve_result, Value, Value.bestbound;
+include HW10report.run;
+include write_sol.run;

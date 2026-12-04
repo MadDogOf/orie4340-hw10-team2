@@ -1,0 +1,918 @@
+# Turn the business tables into the operations graph.
+# One unit of an operation uses its inputs that morning and produces its outputs
+# prod_lag mornings later.
+#   USE  / use_qty    consumed today
+#   PROD / prod_qty   produced, prod_lag mornings later
+#   ACT               (operation, day) that exists
+#   TRIG              the operation needs one of these triggers that day
+#   GRP               the trigger cannot run with every member at zero
+#   PRI               the load may contain only goods that arrived on an earlier morning
+#   PBUY              the same, plus a purchase picked up this morning
+# A located stock is Place::Item. Money is not located.
+# Settlement is the morning after the last working day. Cash that lands then cannot be spent.
+
+param settlement symbolic := 'Settlement';
+param make_penalty := 0.5;
+param stock_penalty := 0.25;
+param scrap_penalty := 0.5;
+param indicator_cap := 1000000;
+
+set UNITS :=
+    (setof {w in WORKERS} worker_unit[w])
+    union (setof {i in ITEMS} supply_unit[i])
+    union (setof {(it, uses) in BILL} bill_unit[it, uses])
+    union (setof {(it, usual, alt) in SUBS} sub_unit[it, usual, alt])
+    union (setof {(recipe, item) in RECIPE_OUT} recipe_unit[recipe, item]);
+# A yard is 36 inches. An hour is 60 minutes. [S42]
+param to_base {unit in UNITS} :=
+    if unit == 'hr' || unit == 'hour' || unit == 'hours' then 60
+    else if unit == 'yd' || unit == 'yard' || unit == 'yards' then 36
+    else 1;
+
+set CAPACITY := WORKERS;
+set PLACES := {default_location}
+    union (setof {w in WORKER_PLACE} worker_place[w])
+    union (setof {rule in TRANSFERS} origin[rule])
+    union (setof {rule in TRANSFERS} destination[rule])
+    union (setof {recipe in RECIPES: recipe_place[recipe] != ''} recipe_place[recipe])
+    union (setof {recipe in RECIPES: recipe_alternate[recipe] != ''} recipe_alternate[recipe]);
+
+set RES default {};
+param base_of {RES} symbolic default '';
+param res_scale {RES} default 1;
+param supplied {RES, TIME} default 0;
+
+set FINAL_USE dimen 2 default {};
+param final_qty {FINAL_USE} default 0;
+set MACH dimen 2 default {};
+param mach {MACH} symbolic;
+
+set OPS default {};
+set USE dimen 2 default {};
+param use_qty {USE} default 0;
+set PROD dimen 2 default {};
+param prod_qty {PROD} default 0;
+param prod_lag {PROD} integer default 0;
+set ACT dimen 2 default {};
+set INTOPS default {};
+param omin {OPS} default 0;
+set OMAX dimen 2 default {};
+param omax_qty {OMAX} default 0;
+set TRIG dimen 2 default {};
+set GRP dimen 2 default {};
+set PRI dimen 2 default {};
+set PBUY dimen 2 default {};
+set CASHOPS default {};
+set PHYS default {};
+set CUMSET dimen 2 default {};
+param cum_qty {CUMSET} default 0;
+
+param place symbolic; param stock symbolic; param opname symbolic; param worker symbolic;
+param local symbolic; param located_use symbolic; param new_usual symbolic; param new_sub symbolic;
+param other symbolic; param other_place symbolic; param packed symbolic; param base symbolic;
+param demand_name symbolic; param pay_res symbolic; param ready symbolic; param morning symbolic;
+param carried symbolic; param pack symbolic; param part_stock symbolic; param morning_box symbolic;
+param kind symbolic; param box symbolic; param taken symbolic; param late symbolic;
+param ship symbolic; param trip symbolic; param origin_res symbolic; param dest_res symbolic;
+param filler symbolic; param backlog symbolic; param lost symbolic; param scrap symbolic;
+param hold symbolic; param sub_place symbolic; param sub_op symbolic; param sub_stock symbolic;
+param day symbolic;
+param ride symbolic;
+param cap; param day_index; param offered; param minutes; param running; param is_online;
+param pay_lag; param active_today; param bound; param slot_cap; param finished; param raw;
+param seen; param orderable; param target; param posts; param past;
+
+# Opening stock is the sheet, at the garage unless the row names a place.
+# Nothing here puts stock at the studio, so the studio starts empty. [S34, S71]
+for {i in ITEMS} {
+    let place := if supply_location[i] != '' then supply_location[i] else default_location;
+    let stock := if place != '' then place & '::' & i else i;
+    let RES := RES union {stock};
+    let base_of[stock] := i;
+    let res_scale[stock] := to_base[supply_unit[i]];
+    for {t in TIME: on_hand[i, t] > 0} {
+        let supplied[stock, t] := supplied[stock, t] + on_hand[i, t] * to_base[supply_unit[i]];
+    }
+}
+
+set ORDER_NAME default {};
+param order_cost {ORDER_NAME} default 0;
+param order_qty {ORDER_NAME} default 0;
+param order_min {ORDER_NAME} default 0;
+param order_cap {ORDER_NAME, TIME} default Infinity;
+param order_pickup {ORDER_NAME} binary default 0;
+param order_kind {ORDER_NAME} symbolic default '';
+set ORDER_OUT dimen 2 default {};
+param order_out_qty {ORDER_OUT} default 0;
+param order_lead {ORDER_NAME} default 0;
+
+# Hired time is a purchase of minutes. Doug's wage is the pay on his row, which is 0,
+# so his hours are not cash. Janey's pay, her 4-hour minimum, and the short Wednesday
+# are her row. [S13, S14, S15, S16, S22]
+for {w in WORKERS} {
+    let RES := RES union {w};
+    let base_of[w] := w;
+    let res_scale[w] := to_base[worker_unit[w]];
+    let ORDER_NAME := ORDER_NAME union {w};
+    let order_cost[w] := worker_pay[w];
+    let order_qty[w] := to_base[worker_unit[w]];
+    let order_min[w] := worker_minimum[w];
+    let order_kind[w] := 'building';
+    let ORDER_OUT := ORDER_OUT union {(w, w)};
+    let order_out_qty[w, w] := to_base[worker_unit[w]];
+    for {t in TIME} let order_cap[w, t] := worker_hours[w, t];
+}
+
+# Prices and batches stay on the row. A shipping charge means the supplier delivers;
+# every other purchase needs the pickup and is paid that morning. [S35, S36, S37]
+for {i in BOUGHT} {
+    let place := if supply_location[i] != '' then supply_location[i] else default_location;
+    let stock := if place != '' then place & '::' & i else i;
+    let ORDER_NAME := ORDER_NAME union {stock};
+    let order_cost[stock] := supply_price[i] + shipping[i];
+    let order_qty[stock] := batch[i] * to_base[supply_unit[i]];
+    let order_min[stock] := supply_minimum[i];
+    let order_kind[stock] := 'material';
+    let order_pickup[stock] := if shipping[i] > 0 then 0 else 1;
+    let ORDER_OUT := ORDER_OUT union {(stock, stock)};
+    let order_out_qty[stock, stock] := batch[i] * to_base[supply_unit[i]];
+}
+
+# The bill is the HW4 counts, already in the table's unit. The place is where that
+# item is made. A machine is consumed only on the labor line, for the same minutes
+# as the worker. Mesh uses casing; loops are not in the bill. [S23, S25, S26, S28, S33, S73]
+set RAW_USE dimen 2 default {};
+param raw_qty {RAW_USE} default 0;
+for {(it, uses) in BILL} {
+    let RAW_USE := RAW_USE union {(it, uses)};
+    let raw_qty[it, uses] := bill_amount[it, uses] * to_base[bill_unit[it, uses]];
+    if bill_machine[it, uses] != '' then {
+        let MACH := MACH union {(it, uses)};
+        let mach[it, uses] := bill_machine[it, uses];
+    }
+}
+for {(it, usual, alt) in SUBS: sub_machine[it, usual, alt] != ''} {
+    let MACH := MACH union {(it, alt)};
+    let mach[it, alt] := sub_machine[it, usual, alt];
+}
+
+param make_at {it in setof {(item, uses) in RAW_USE} item} symbolic :=
+    if bill_place[it] != '' then bill_place[it] else default_location;
+
+for {(it, uses) in RAW_USE} {
+    let located_use :=
+        if uses in CAPACITY || match(uses, '::') > 0 then uses
+        else make_at[it] & '::' & uses;
+    let FINAL_USE := FINAL_USE union {(it, located_use)};
+    let final_qty[it, located_use] := final_qty[it, located_use] + raw_qty[it, uses];
+    if (it, uses) in MACH then {
+        let MACH := MACH union {(it, located_use)};
+        let mach[it, located_use] := mach[it, uses];
+    }
+}
+
+set SUB_USE dimen 3 default {};
+param sub_qty {SUB_USE} default 0;
+param sub_pen {SUB_USE} default 0;
+param sub_can_mix {SUB_USE} binary default 1;
+for {(it, usual, alt) in SUBS} {
+    let new_usual :=
+        if usual in CAPACITY || match(usual, '::') > 0 then usual
+        else make_at[it] & '::' & usual;
+    let new_sub :=
+        if alt in CAPACITY || match(alt, '::') > 0 then alt
+        else make_at[it] & '::' & alt;
+    let SUB_USE := SUB_USE union {(it, new_usual, new_sub)};
+    let sub_qty[it, new_usual, new_sub] := sub_amount[it, usual, alt] * to_base[sub_unit[it, usual, alt]];
+    let sub_pen[it, new_usual, new_sub] := sub_penalty[it, usual, alt];
+    let sub_can_mix[it, new_usual, new_sub] := sub_mix[it, usual, alt];
+}
+
+# A recipe is one purchase that yields several goods. The fabric bundle may be
+# delivered to the garage or to the studio, and it is not picked up. Quilt tops
+# are paid on the order day and arrive after their lead, within the daily cap.
+# The metal bundle is extra rods and legs; the separate rod rows stay. [S40, S41, S46, S77]
+for {recipe in RECIPES} {
+    let place := if recipe_place[recipe] != '' then recipe_place[recipe] else default_location;
+    let ORDER_NAME := ORDER_NAME union {recipe};
+    let order_cost[recipe] := recipe_cost[recipe];
+    let order_min[recipe] := recipe_minimum[recipe];
+    let order_lead[recipe] := recipe_lead[recipe];
+    let order_kind[recipe] := 'material';
+    let order_pickup[recipe] := recipe_pickup[recipe];
+    for {t in TIME}
+        let order_cap[recipe, t] := recipe_cap[recipe, t];
+    for {(recipe, item) in RECIPE_OUT} {
+        let stock := if place != '' then place & '::' & item else item;
+        let RES := RES union {stock};
+        let base_of[stock] := item;
+        let res_scale[stock] := to_base[recipe_unit[recipe, item]];
+        let ORDER_OUT := ORDER_OUT union {(recipe, stock)};
+        let order_out_qty[recipe, stock] :=
+            order_out_qty[recipe, stock] + recipe_amount[recipe, item] * to_base[recipe_unit[recipe, item]];
+    }
+    if recipe_alternate[recipe] != '' then {
+        let other := recipe & recipe_alternate[recipe];
+        let other_place := recipe_alternate[recipe];
+        let ORDER_NAME := ORDER_NAME union {other};
+        let order_cost[other] := recipe_cost[recipe];
+        let order_min[other] := recipe_minimum[recipe];
+        let order_lead[other] := recipe_lead[recipe];
+        let order_kind[other] := 'material';
+        let order_pickup[other] := 0;
+        for {t in TIME} let order_cap[other, t] := recipe_cap[recipe, t];
+        for {(recipe, item) in RECIPE_OUT} {
+            let stock := other_place & '::' & item;
+            let RES := RES union {stock};
+            let base_of[stock] := item;
+            let res_scale[stock] := to_base[recipe_unit[recipe, item]];
+            let ORDER_OUT := ORDER_OUT union {(other, stock)};
+            let order_out_qty[other, stock] :=
+                recipe_amount[recipe, item] * to_base[recipe_unit[recipe, item]];
+        }
+    }
+}
+
+# An online bed is boxed as a kit: the pack list, not the assembled bed. One sold
+# unit is one box. A 36-inch rod takes the large box, and a large box may fill a
+# small slot. Packing is 5 minutes at the garage. Store beds are not boxed. [S51, S53, S54, S55, S75, S76]
+set ONLINE := setof {(c, i) in ORDERS: c == 'online' || c == 'Online'} i;
+param small_name symbolic;
+param large_name symbolic;
+let small_name := '';
+let large_name := '';
+for {name in ORDER_NAME} {
+    let base := if match(name, '::') > 0 then substr(name, match(name, '::') + 2) else name;
+    if small_name == '' && (substr(base, 1, 5) == 'Small' || substr(base, 1, 5) == 'small')
+        then let small_name := name;
+    if large_name == '' && (substr(base, 1, 5) == 'Large' || substr(base, 1, 5) == 'large')
+        then let large_name := name;
+}
+for {item in ONLINE} {
+    let packed := 'Packed::' & item;
+    if card({(item, part) in PACK}) > 0 then {
+        for {(item, part) in PACK} {
+            let stock := default_location & '::' & part;
+            let FINAL_USE := FINAL_USE union {(packed, stock)};
+            let final_qty[packed, stock] := 1;
+        }
+    } else {
+        let stock := default_location & '::' & item;
+        let FINAL_USE := FINAL_USE union {(packed, stock)};
+        let final_qty[packed, stock] := 1;
+    }
+    let FINAL_USE := FINAL_USE union {(packed, package_worker)};
+    let final_qty[packed, package_worker] := package_minutes;
+    if item in SMALL_BOX then {
+        let FINAL_USE := FINAL_USE union {(packed, 'BoxSlot')};
+        let final_qty[packed, 'BoxSlot'] := 1;
+    } else if large_name != '' then {
+        let FINAL_USE := FINAL_USE union {(packed, large_name)};
+        let final_qty[packed, large_name] := 1;
+    }
+}
+
+set PRODS := (setof {(it, uses) in FINAL_USE} it);
+
+param sheet_revenue := sum {(c, i) in ORDERS, t in TIME} sell_price[c, i] * orders[c, i, t];
+set PRICE_ROWS := {(c, i) in ORDERS: sell_price[c, i] > 0};
+set GAP_PAIRS dimen 4 := {(a, b) in PRICE_ROWS, (c, d) in PRICE_ROWS:
+    sell_price[a, b] >= sell_price[c, d] + 1};
+param alpha_value :=
+    if card(GAP_PAIRS) = 0 then 0
+    else 0.05 * min {(a, b, c, d) in GAP_PAIRS} (sell_price[a, b] - sell_price[c, d]);
+
+# One operation: record its recipe. kind is integer (1), binary (2), or continuous (0).
+param op_kind {OPS} default 0;
+
+# A purchase that would arrive after Monday has cap 0. [S37, S46]
+# An unlimited order cannot cost more than the opening cash plus every sheet dollar.
+param buy_cap {name in ORDER_NAME, t in TIME} =
+    if ord(t, TIME) - 1 + order_lead[name] >= card(TIME) then 0
+    else if order_cap[name, t] < Infinity then order_cap[name, t]
+    else if order_cost[name] <= 0 then indicator_cap
+    else floor((opening_cash + sheet_revenue) / order_cost[name]);
+
+for {name in ORDER_NAME: sum {t in TIME: buy_cap[name, t] > 0} 1 > 0} {
+    let opname := 'Acquire::' & name;
+    let OPS := OPS union {opname};
+    let op_kind[opname] := 1;
+    let USE := USE union {(opname, 'Money')};
+    let use_qty[opname, 'Money'] := order_cost[name];
+    let RES := RES union {'Money'};
+    for {(buy, made) in ORDER_OUT: buy == name} {
+        let PROD := PROD union {(opname, made)};
+        let prod_qty[opname, made] := order_out_qty[name, made];
+        let prod_lag[opname, made] := order_lead[name];
+        let RES := RES union {made};
+    }
+    if order_min[name] > 1 then let omin[opname] := order_min[name];
+    for {t in TIME: buy_cap[name, t] > 0} {
+        let ACT := ACT union {(opname, t)};
+        let OMAX := OMAX union {(opname, t)};
+        let omax_qty[opname, t] := buy_cap[name, t];
+    }
+    if order_pickup[name] = 1 then let PHYS := PHYS union {opname};
+}
+
+# One make at the bill's place. Janey sewing the same top is a second make, at the studio.
+# The machine minutes equal her minutes or Doug's. A bundle has no assembly minutes
+# because its bill has none. The penalty output is steering, not cash. [S23, S25, S26, S30]
+for {product in PRODS} {
+    let worker := '';
+    let minutes := 0;
+    for {(product, uses) in FINAL_USE: uses in CAPACITY && final_qty[product, uses] > 0} {
+        if worker == '' || uses != package_worker || worker == '' then {
+            let worker := uses;
+            let minutes := final_qty[product, uses];
+        }
+    }
+    # Prefer the bill's usual worker over the packer when both exist. The first
+    # capacity row in the original bill is the usual one; FINAL_USE has no order,
+    # so a product with one worker is unambiguous. Packed recipes have only the packer.
+    let place := if match(product, 'Packed::') = 1 then '' else
+        (if product in setof {(it, uses) in RAW_USE} it then make_at[product] else default_location);
+    let opname := if match(product, 'Packed::') = 1 then 'Make::' & product else 'Make::' & product;
+    let stock := if match(product, 'Packed::') = 1 then product
+        else (if place != '' then place & '::' & product else product);
+    let OPS := OPS union {opname};
+    let op_kind[opname] := 1;
+    let RES := RES union {stock};
+    let base_of[stock] := if match(product, '::') > 0 then product else product;
+    let PROD := PROD union {(opname, stock)};
+    let prod_qty[opname, stock] := 1;
+    if match(product, 'Packed::') != 1 then {
+        let PROD := PROD union {(opname, 'Penalty')};
+        let prod_qty[opname, 'Penalty'] := make_penalty;
+        let RES := RES union {'Penalty'};
+    }
+    for {(product, uses) in FINAL_USE: uses not in CAPACITY} {
+        let local := if place == '' || uses in CAPACITY then uses
+            else if match(uses, '::') > 0 then place & '::' & substr(uses, match(uses, '::') + 2)
+            else place & '::' & uses;
+        if final_qty[product, uses] < 0 then {
+            let PROD := PROD union {(opname, local)};
+            let prod_qty[opname, local] := prod_qty[opname, local] + (-final_qty[product, uses]);
+        } else {
+            let USE := USE union {(opname, local)};
+            let use_qty[opname, local] := use_qty[opname, local] + final_qty[product, uses];
+        }
+        let RES := RES union {local};
+    }
+    if worker != '' then {
+        let USE := USE union {(opname, worker)};
+        let use_qty[opname, worker] := minutes;
+        if (product, worker) in MACH then {
+            let USE := USE union {(opname, mach[product, worker])};
+            let use_qty[opname, mach[product, worker]] := minutes;
+            let RES := RES union {mach[product, worker]};
+        }
+    }
+    for {t in TIME} let ACT := ACT union {(opname, t)};
+
+    # Second make for a worker-to-worker substitute.
+    for {(product, usual, alt) in SUB_USE: usual in CAPACITY && alt in CAPACITY} {
+        let sub_place := if alt in WORKER_PLACE then worker_place[alt] else place;
+        let sub_op := if sub_place == place then 'Make::' & product & '::' & alt
+            else 'Make::' & product & '::' & sub_place;
+        let sub_stock := if sub_place != '' then sub_place & '::' & product else product;
+        let OPS := OPS union {sub_op};
+        let op_kind[sub_op] := 1;
+        let RES := RES union {sub_stock};
+        let PROD := PROD union {(sub_op, sub_stock)};
+        let prod_qty[sub_op, sub_stock] := 1;
+        let PROD := PROD union {(sub_op, 'Penalty')};
+        let prod_qty[sub_op, 'Penalty'] := make_penalty;
+        for {(product, uses) in FINAL_USE: uses not in CAPACITY} {
+            let local := if sub_place == '' then uses
+                else if match(uses, '::') > 0 then sub_place & '::' & substr(uses, match(uses, '::') + 2)
+                else sub_place & '::' & uses;
+            if final_qty[product, uses] < 0 then {
+                let PROD := PROD union {(sub_op, local)};
+                let prod_qty[sub_op, local] := prod_qty[sub_op, local] + (-final_qty[product, uses]);
+            } else {
+                let USE := USE union {(sub_op, local)};
+                let use_qty[sub_op, local] := use_qty[sub_op, local] + final_qty[product, uses];
+            }
+            let RES := RES union {local};
+        }
+        let USE := USE union {(sub_op, alt)};
+        let use_qty[sub_op, alt] := sub_qty[product, usual, alt];
+        if (product, alt) in MACH then {
+            let USE := USE union {(sub_op, mach[product, alt])};
+            let use_qty[sub_op, mach[product, alt]] := sub_qty[product, usual, alt];
+        }
+        for {t in TIME} let ACT := ACT union {(sub_op, t)};
+    }
+}
+
+# One 2-hour pickup and one 2-hour delivery, both on Doug's hours, and only he drives them.
+# The pickup is before the morning van. A picked-up purchase needs the pickup, and the
+# pickup does not run unless one of those purchases runs. A morning online box also needs
+# that pickup, so the box alone does not send the truck out. A store ship or a late
+# online box needs the delivery, and either one is enough. [S17, S18, S19, S20, S21, S63]
+if card(SHARED_POOL) > 0 then {
+    let RES := RES union {'PickupTripSlot', 'DeliveryTripSlot'};
+    let OPS := OPS union {'PickupTrip'};
+    let op_kind['PickupTrip'] := 1;
+    let USE := USE union {('PickupTrip', 'PickupTripSlot')};
+    let use_qty['PickupTrip', 'PickupTripSlot'] := 1;
+    for {t in TIME} {
+        let ACT := ACT union {('PickupTrip', t)};
+        let OMAX := OMAX union {('PickupTrip', t)};
+        let omax_qty['PickupTrip', t] := 1;
+    }
+    for {buy in PHYS} let TRIG := TRIG union {(buy, 'PickupTrip')};
+    for {member in PHYS} let GRP := GRP union {('PickupTrip', member)};
+    for {w in SHARED_POOL} {
+        let opname := 'MakePickupTrip::' & w;
+        let OPS := OPS union {opname};
+        let op_kind[opname] := 1;
+        let PROD := PROD union {(opname, 'PickupTripSlot')};
+        let prod_qty[opname, 'PickupTripSlot'] := 1;
+        if pickup_hours > 0 then {
+            let USE := USE union {(opname, w)};
+            let use_qty[opname, w] := pickup_hours * res_scale[w];
+        }
+        for {t in TIME} {
+            let ACT := ACT union {(opname, t)};
+            let OMAX := OMAX union {(opname, t)};
+            let omax_qty[opname, t] := 1;
+        }
+    }
+    let OPS := OPS union {'DeliveryTrip'};
+    let op_kind['DeliveryTrip'] := 1;
+    let USE := USE union {('DeliveryTrip', 'DeliveryTripSlot')};
+    let use_qty['DeliveryTrip', 'DeliveryTripSlot'] := 1;
+    for {t in TIME} {
+        let ACT := ACT union {('DeliveryTrip', t)};
+        let OMAX := OMAX union {('DeliveryTrip', t)};
+        let omax_qty['DeliveryTrip', t] := 1;
+    }
+    for {w in SHARED_POOL} {
+        let opname := 'MakeDeliveryTrip::' & w;
+        let OPS := OPS union {opname};
+        let op_kind[opname] := 1;
+        let PROD := PROD union {(opname, 'DeliveryTripSlot')};
+        let prod_qty[opname, 'DeliveryTripSlot'] := 1;
+        if dropoff_hours > 0 then {
+            let USE := USE union {(opname, w)};
+            let use_qty[opname, w] := dropoff_hours * res_scale[w];
+        }
+        for {t in TIME} {
+            let ACT := ACT union {(opname, t)};
+            let OMAX := OMAX union {(opname, t)};
+            let omax_qty[opname, t] := 1;
+        }
+    }
+}
+
+# An online small item takes one slot. The slot is a small box or a large box.
+# The week starts with the boxes on the sheet, and more are the box purchases. [S52, S54]
+set SLOT_FILL dimen 2 := {('UseSmallBox', small_name), ('UseLargeBox', large_name)};
+if small_name != '' && large_name != '' && card({i in ONLINE: i in SMALL_BOX}) > 0 then {
+    let RES := RES union {small_name, large_name, 'BoxSlot'};
+    let slot_cap := sum {(c, i) in ORDERS, t in TIME: i in SMALL_BOX && (c == 'online' || c == 'Online')}
+        orders[c, i, t];
+    for {(fillop, fillbox) in SLOT_FILL} {
+        let OPS := OPS union {fillop};
+        let op_kind[fillop] := 1;
+        let USE := USE union {(fillop, fillbox)};
+        let use_qty[fillop, fillbox] := 1;
+        let PROD := PROD union {(fillop, 'BoxSlot')};
+        let prod_qty[fillop, 'BoxSlot'] := 1;
+        for {t in TIME} {
+            let ACT := ACT union {(fillop, t)};
+            if slot_cap > 0 then {
+                let OMAX := OMAX union {(fillop, t)};
+                let omax_qty[fillop, t] := slot_cap;
+            }
+        }
+    }
+}
+
+# Offset 0 leaves in the morning, after the pickup, and Janey may use it today. [S59, S65]
+# A later offset leaves at night. Doug may use it the next morning, not today. [S60]
+# The morning load may include that morning's pickup, not a good made later today. [S79]
+# The night load may include today's sewing. Fleece, mesh, casing, fleece scrap,
+# and a pillow may come home. Mesh scrap has nothing to be made into. [S68, S69, S84]
+# Doug may drive the morning round trip, the afternoon round trip, or both.
+# Each ride is his 2.5 hours, and either may be skipped. Hours of 0, or no
+# driver, leaves the drive out. [S66]
+# The afternoon outbound arrives the next morning, so Janey cannot use it today.
+# The courier does not make the morning return. [S78, S79, S80]
+# No van on Monday except that morning return: an outbound load could not be sold. [optimization]
+# One paid trip each way per day, no load limit, no round-trip discount. A courier
+# trip or a drive cannot run empty. The two prices are the open assumption. [S58, S61, O8]
+set VAN := {t in TIME: ord(t, TIME) < card(TIME)};
+param drive_on := if studio_drive_worker != '' && studio_drive_hours > 0 then 1 else 0;
+for {rule in TRANSFERS} {
+    let trip := 'Courier::' & rule;
+    let OPS := OPS union {trip};
+    let op_kind[trip] := 1;
+    let USE := USE union {(trip, 'Money')};
+    let use_qty[trip, 'Money'] := transfer_cost[rule];
+    let RES := RES union {'Money'};
+    for {t in VAN} {
+        let ACT := ACT union {(trip, t)};
+        let OMAX := OMAX union {(trip, t)};
+        let omax_qty[trip, t] := 1;
+    }
+    for {(rule, item) in HAUL} {
+        let origin_res := origin[rule] & '::' & item;
+        let dest_res := destination[rule] & '::' & item;
+        let RES := RES union {origin_res, dest_res};
+        let base_of[origin_res] := item;
+        let base_of[dest_res] := item;
+        let opname := 'Transfer::' & rule & '::' & item;
+        let OPS := OPS union {opname};
+        let op_kind[opname] := 1;
+        let USE := USE union {(opname, origin_res)};
+        let use_qty[opname, origin_res] := 1;
+        let PROD := PROD union {(opname, dest_res)};
+        let prod_qty[opname, dest_res] := 1;
+        let prod_lag[opname, dest_res] := transfer_offset[rule];
+        for {t in VAN} let ACT := ACT union {(opname, t)};
+        let TRIG := TRIG union {(opname, trip)};
+        let GRP := GRP union {(trip, opname)};
+        if transfer_offset[rule] = 0 then {
+            # Already at the garage, or bought on this morning's pickup. [S65, S79]
+            let PBUY := PBUY union {(opname, origin_res)};
+            if drive_on = 1 then {
+                let TRIG := TRIG union {(opname, 'DriveMorning')};
+                let GRP := GRP union {('DriveMorning', opname)};
+                let ride := 'Transfer::Afternoon::' & rule & '::' & item;
+                let OPS := OPS union {ride};
+                let op_kind[ride] := 1;
+                let USE := USE union {(ride, origin_res)};
+                let use_qty[ride, origin_res] := 1;
+                let PROD := PROD union {(ride, dest_res)};
+                let prod_qty[ride, dest_res] := 1;
+                let prod_lag[ride, dest_res] := 1;
+                for {t in VAN} let ACT := ACT union {(ride, t)};
+                let TRIG := TRIG union {(ride, 'DriveAfternoon')};
+                let GRP := GRP union {('DriveAfternoon', ride)};
+            }
+        } else if drive_on = 1 then {
+            let TRIG := TRIG union {(opname, 'DriveAfternoon')};
+            let GRP := GRP union {('DriveAfternoon', opname)};
+            let ride := 'Transfer::Morning::' & rule & '::' & item;
+            let OPS := OPS union {ride};
+            let op_kind[ride] := 1;
+            let USE := USE union {(ride, origin_res)};
+            let use_qty[ride, origin_res] := 1;
+            let PROD := PROD union {(ride, dest_res)};
+            let prod_qty[ride, dest_res] := 1;
+            let prod_lag[ride, dest_res] := 0;
+            for {t in TIME} let ACT := ACT union {(ride, t)};
+            let TRIG := TRIG union {(ride, 'DriveMorning')};
+            let PRI := PRI union {(ride, origin_res)};
+            let GRP := GRP union {('DriveMorning', ride)};
+        }
+    }
+}
+if drive_on = 1 then {
+    let minutes := studio_drive_hours * res_scale[studio_drive_worker];
+    if card({moved in OPS: ('DriveMorning', moved) in GRP}) > 0 then {
+        let OPS := OPS union {'DriveMorning'};
+        let op_kind['DriveMorning'] := 1;
+        let USE := USE union {('DriveMorning', studio_drive_worker)};
+        let use_qty['DriveMorning', studio_drive_worker] := minutes;
+        for {t in TIME} {
+            let ACT := ACT union {('DriveMorning', t)};
+            let OMAX := OMAX union {('DriveMorning', t)};
+            let omax_qty['DriveMorning', t] := 1;
+        }
+    }
+    if card({moved in OPS: ('DriveAfternoon', moved) in GRP}) > 0 then {
+        let OPS := OPS union {'DriveAfternoon'};
+        let op_kind['DriveAfternoon'] := 1;
+        let USE := USE union {('DriveAfternoon', studio_drive_worker)};
+        let use_qty['DriveAfternoon', studio_drive_worker] := minutes;
+        for {t in VAN} {
+            let ACT := ACT union {('DriveAfternoon', t)};
+            let OMAX := OMAX union {('DriveAfternoon', t)};
+            let omax_qty['DriveAfternoon', t] := 1;
+        }
+    }
+}
+
+# Orders received through each morning. Nothing ships before its order date, because
+# that demand has not been supplied yet. The show ships only on 7 December. [S4, S70]
+param through {(c, i) in ORDERS, t in TIME} =
+    sum {s in TIME: ord(s, TIME) <= ord(t, TIME)} orders[c, i, s];
+set BOX_KIND dimen 2 := {('Small', small_name), ('Large', large_name)};
+set OPEN default {};
+
+# One ship per order. The day only sets whether it is open and its bound.
+# Store cash is the next morning. Online cash is the morning the box leaves.
+# The show check arrives after Monday, so it is a receivable and cannot be spent.
+# There is no separate show fee. [S8, S9, S11, S12]
+# A morning online box holds goods finished before this morning, including a box
+# packed earlier. A late box can hold today's work and goes on the delivery. [S10, S63, S64, S65]
+for {(c, item) in ORDERS} {
+    let demand_name := 'Demand::' & c & '::' & item;
+    let RES := RES union {demand_name};
+    for {t in TIME: orders[c, item, t] > 0}
+        let supplied[demand_name, t] := orders[c, item, t];
+    let is_online := if c == 'online' || c == 'Online' then 1 else 0;
+    let stock := if is_online = 1 && package_minutes > 0 then 'Packed::' & item
+        else default_location & '::' & item;
+    let RES := RES union {stock};
+    let pay_lag := payment_offset[c];
+    let pay_res := if pay_lag >= 2 then 'Receivable' else 'Money';
+    if pay_lag >= 2 then let RES := RES union {'Receivable'};
+    let OPEN := {t in TIME: c not in NO_LATE || orders[c, item, t] > 0};
+    if card(OPEN) > 0 then {
+        if is_online = 1 && online_shared_trips = 1 then {
+            let ready := 'Morning::' & item;
+            let RES := RES union {ready};
+            let morning := 'ShipMorning::' & c & '::' & item;
+            let carried := 'UsePacked::' & c & '::' & item;
+            let pack := 'PackNow::' & c & '::' & item;
+            let late := 'ShipLate::' & c & '::' & item;
+            let OPS := OPS union {morning, carried, pack, late};
+            let op_kind[morning] := 1;
+            let op_kind[carried] := 1;
+            let op_kind[pack] := 1;
+            let op_kind[late] := 1;
+            let USE := USE union {(morning, ready), (morning, demand_name), (carried, stock),
+                (late, stock), (late, demand_name), (pack, package_worker)};
+            let use_qty[morning, ready] := 1;
+            let use_qty[morning, demand_name] := 1;
+            let use_qty[carried, stock] := 1;
+            let use_qty[late, stock] := 1;
+            let use_qty[late, demand_name] := 1;
+            let use_qty[pack, package_worker] := package_minutes;
+            let PROD := PROD union {(morning, pay_res), (carried, ready), (pack, ready), (late, pay_res)};
+            let prod_qty[morning, pay_res] := sell_price[c, item];
+            let prod_lag[morning, pay_res] := pay_lag;
+            let prod_qty[carried, ready] := 1;
+            let prod_qty[pack, ready] := 1;
+            let prod_qty[late, pay_res] := sell_price[c, item];
+            let prod_lag[late, pay_res] := pay_lag;
+            let TRIG := TRIG union {(morning, 'PickupTrip'), (late, 'DeliveryTrip')};
+            let GRP := GRP union {('DeliveryTrip', late)};
+            let PRI := PRI union {(carried, stock)};
+            if card({(item, part) in PACK}) = 0 then {
+                let part_stock := default_location & '::' & item;
+                let USE := USE union {(pack, part_stock)};
+                let use_qty[pack, part_stock] := 1;
+                let PRI := PRI union {(pack, part_stock)};
+            } else {
+                for {(item, part) in PACK} {
+                    let part_stock := default_location & '::' & part;
+                    let USE := USE union {(pack, part_stock)};
+                    let use_qty[pack, part_stock] := 1;
+                    let PRI := PRI union {(pack, part_stock)};
+                }
+            }
+            if item in SMALL_BOX then {
+                let morning_box := 'MorningBox::' & item;
+                let RES := RES union {morning_box};
+                let USE := USE union {(pack, morning_box)};
+                let use_qty[pack, morning_box] := 1;
+                for {(boxlabel, boxstock) in BOX_KIND: boxstock != ''} {
+                    let taken := 'Morning' & boxlabel & 'Box::' & c & '::' & item;
+                    let OPS := OPS union {taken};
+                    let op_kind[taken] := 1;
+                    let USE := USE union {(taken, boxstock)};
+                    let use_qty[taken, boxstock] := 1;
+                    let PROD := PROD union {(taken, morning_box)};
+                    let prod_qty[taken, morning_box] := 1;
+                    let PRI := PRI union {(taken, boxstock)};
+                }
+            } else if large_name != '' then {
+                let USE := USE union {(pack, large_name)};
+                let use_qty[pack, large_name] := 1;
+                let PRI := PRI union {(pack, large_name)};
+            }
+            for {t in OPEN} {
+                let ACT := ACT union {(morning, t), (carried, t), (pack, t), (late, t)};
+                let OMAX := OMAX union {(morning, t), (late, t)};
+                let omax_qty[morning, t] := if c in NO_LATE then orders[c, item, t] else through[c, item, t];
+                let omax_qty[late, t] := omax_qty[morning, t];
+                if item in SMALL_BOX then {
+                    for {(boxlabel, boxstock) in BOX_KIND: boxstock != ''}
+                        let ACT := ACT union {('Morning' & boxlabel & 'Box::' & c & '::' & item, t)};
+                }
+            }
+        } else {
+            let ship := 'Ship::' & c & '::' & item;
+            let OPS := OPS union {ship};
+            let op_kind[ship] := 1;
+            let USE := USE union {(ship, stock), (ship, demand_name)};
+            let use_qty[ship, stock] := 1;
+            let use_qty[ship, demand_name] := 1;
+            let PROD := PROD union {(ship, pay_res)};
+            let prod_qty[ship, pay_res] := sell_price[c, item];
+            let prod_lag[ship, pay_res] := pay_lag;
+            if c in DELIVERED then {
+                let TRIG := TRIG union {(ship, 'DeliveryTrip')};
+                let GRP := GRP union {('DeliveryTrip', ship)};
+            }
+            for {t in OPEN} {
+                let ACT := ACT union {(ship, t)};
+                let OMAX := OMAX union {(ship, t)};
+                let omax_qty[ship, t] := if c in NO_LATE then orders[c, item, t] else through[c, item, t];
+            }
+        }
+    }
+    if c in NO_LATE then {
+        let opname := 'ExpireDemand::' & c & '::' & item;
+        let OPS := OPS union {opname};
+        let USE := USE union {(opname, demand_name)};
+        let use_qty[opname, demand_name] := 1;
+        for {t in TIME: orders[c, item, t] > 0} {
+            let ACT := ACT union {(opname, t)};
+            let OMAX := OMAX union {(opname, t)};
+            let omax_qty[opname, t] := orders[c, item, t];
+        }
+    } else {
+        let backlog := 'Backlog::' & c & '::' & item;
+        let OPS := OPS union {backlog};
+        let USE := USE union {(backlog, demand_name)};
+        let use_qty[backlog, demand_name] := 1;
+        let PROD := PROD union {(backlog, demand_name)};
+        let prod_qty[backlog, demand_name] := 1;
+        let prod_lag[backlog, demand_name] := 1;
+        let running := 0;
+        for {t in TIME} {
+            let running := running + orders[c, item, t];
+            let ACT := ACT union {(backlog, t)};
+            let OMAX := OMAX union {(backlog, t)};
+            let omax_qty[backlog, t] := running;
+        }
+        let lost := 'LoseDemand::' & c & '::' & item;
+        let OPS := OPS union {lost};
+        let USE := USE union {(lost, demand_name)};
+        let use_qty[lost, demand_name] := 1;
+        let OMAX := OMAX union {(lost, settlement)};
+        let omax_qty[lost, settlement] := sum {t in TIME} orders[c, item, t];
+        # Settlement is not a member of TIME; record it beside ACT via a flag set.
+    }
+}
+
+# LoseDemand is active only at settlement. Hold those names here.
+set LOSE default {};
+for {(c, item) in ORDERS: c not in NO_LATE}
+    let LOSE := LOSE union {'LoseDemand::' & c & '::' & item};
+
+# Carry and scrap cover sheet stock, not every name a make happens to produce.
+# A made good is not carried on Monday: it starts at zero and has no salvage.
+# An unsold quilt top is raw, so it may be held through Monday. Leftover fleece
+# is not sold at the old yard price. Scrap of a purchased raw cannot exceed
+# what has arrived. Idle time soaks up a worker's unused minutes. [S39, S50, S72]
+set MAT :=
+    (setof {i in ITEMS}
+        (if supply_location[i] != '' then supply_location[i] else default_location) & '::' & i)
+    union (setof {(it, uses) in FINAL_USE:
+        uses not in CAPACITY && uses != 'BoxSlot' && match(uses, 'Slot::') != 1} uses)
+    union (setof {it in setof {(item, uses) in RAW_USE} item} (make_at[it] & '::' & it))
+    union (setof {item in ONLINE: package_minutes > 0} ('Packed::' & item))
+    union (setof {(rule, item) in HAUL} (origin[rule] & '::' & item))
+    union (setof {(rule, item) in HAUL} (destination[rule] & '::' & item))
+    union (setof {(buy, made) in ORDER_OUT: made not in CAPACITY} made);
+for {r in MAT} {
+    let base := if base_of[r] != '' then base_of[r]
+        else if match(r, '::') > 0 then substr(r, match(r, '::') + 2) else r;
+    let finished := if match(r, 'Packed::') = 1 || match(base, 'Packed::') = 1 || base in PRODS || r in PRODS
+        then 1 else 0;
+    let opname := 'Carry::' & r;
+    let OPS := OPS union {opname};
+    let USE := USE union {(opname, r)};
+    let use_qty[opname, r] := 1;
+    let PROD := PROD union {(opname, r), (opname, 'Penalty')};
+    let prod_qty[opname, r] := 1;
+    let prod_lag[opname, r] := 1;
+    let prod_qty[opname, 'Penalty'] := stock_penalty / (if res_scale[r] > 0 then res_scale[r] else 1);
+    for {t in TIME: finished = 0 || ord(t, TIME) < card(TIME)}
+        let ACT := ACT union {(opname, t)};
+    let raw := if base in PRODS || match(base, 'Packed::') = 1 then 0 else 1;
+    if raw = 1 then {
+        let scrap := 'Scrap::' & r;
+        let OPS := OPS union {scrap};
+        let USE := USE union {(scrap, r)};
+        let use_qty[scrap, r] := 1;
+        let PROD := PROD union {(scrap, 'Penalty')};
+        let prod_qty[scrap, 'Penalty'] := scrap_penalty;
+        if base in ITEMS && scrap_value[base] > 0 then {
+            let PROD := PROD union {(scrap, 'Money')};
+            let prod_qty[scrap, 'Money'] := scrap_value[base] / (if res_scale[r] > 0 then res_scale[r] else 1);
+        }
+        for {t in TIME} let ACT := ACT union {(scrap, t)};
+        let hold := 'TerminalHold::' & r;
+        let OPS := OPS union {hold};
+        let USE := USE union {(hold, r)};
+        let use_qty[hold, r] := 1;
+        let orderable := if r in ORDER_NAME || base in ORDER_NAME || base in RECIPES then 1 else 0;
+        if orderable = 1 then {
+            let seen := 0;
+            for {t in TIME} {
+                let seen := seen + supplied[r, t];
+                let CUMSET := CUMSET union {(scrap, t)};
+                let cum_qty[scrap, t] := seen;
+            }
+        }
+    }
+}
+for {r in CAPACITY} {
+    let opname := 'Idle::' & r;
+    let OPS := OPS union {opname};
+    let USE := USE union {(opname, r)};
+    let use_qty[opname, r] := 1;
+    for {t in TIME} let ACT := ACT union {(opname, t)};
+}
+
+# The week starts with the opening cash. Nothing has to be left on Monday night.
+# Wallet and the penalty account carry overnight. CashOut is the cash at settlement. [S6, S7]
+let RES := RES union {'Money', 'Penalty'};
+let OPS := OPS union {'Wallet', 'CarryPenalty', 'CashOut', 'PenaltyOut'};
+let CASHOPS := CASHOPS union {'Wallet', 'CashOut'};
+let USE := USE union {('Wallet', 'Money'), ('CarryPenalty', 'Penalty'), ('CashOut', 'Money'), ('PenaltyOut', 'Penalty')};
+let use_qty['Wallet', 'Money'] := 1;
+let use_qty['CarryPenalty', 'Penalty'] := 1;
+let use_qty['CashOut', 'Money'] := 1;
+let use_qty['PenaltyOut', 'Penalty'] := 1;
+let PROD := PROD union {('Wallet', 'Money'), ('CarryPenalty', 'Penalty')};
+let prod_qty['Wallet', 'Money'] := 1;
+let prod_lag['Wallet', 'Money'] := 1;
+let prod_qty['CarryPenalty', 'Penalty'] := 1;
+let prod_lag['CarryPenalty', 'Penalty'] := 1;
+for {t in TIME} {
+    let ACT := ACT union {('Wallet', t), ('CarryPenalty', t)};
+}
+
+# An output that lands on a later morning arrives then. Money past Monday,
+# including the show check, becomes a receivable collected at settlement. [S11]
+set ARR dimen 4 default {};
+param arr_qty {ARR} default 0;
+for {(oper, resource) in PROD, t in TIME: (oper, t) in ACT} {
+    let target := ord(t, TIME) - 1 + prod_lag[oper, resource];
+    if target < card(TIME) then {
+        let day := member(target + 1, TIME);
+        let ARR := ARR union {(resource, day, oper, t)};
+        let arr_qty[resource, day, oper, t] := prod_qty[oper, resource];
+    } else if target = card(TIME) then {
+        let ARR := ARR union {(resource, settlement, oper, t)};
+        let arr_qty[resource, settlement, oper, t] := prod_qty[oper, resource];
+    } else if resource == 'Money' || resource == 'Receivable' then {
+        if ('Receivable', settlement, oper, t) in ARR then {
+            let arr_qty['Receivable', settlement, oper, t] :=
+                arr_qty['Receivable', settlement, oper, t] + prod_qty[oper, resource];
+        } else {
+            let ARR := ARR union {('Receivable', settlement, oper, t)};
+            let arr_qty['Receivable', settlement, oper, t] := prod_qty[oper, resource];
+        }
+        let RES := RES union {'Receivable'};
+    }
+}
+let posts := sum {(oper, resource) in PROD: resource == 'Receivable'} 1;
+let past := card({(resource, day, oper, t) in ARR: resource == 'Receivable'});
+if posts > 0 || past > 0 then {
+    let OPS := OPS union {'CollectReceivable'};
+    let CASHOPS := CASHOPS union {'CollectReceivable'};
+    let USE := USE union {('CollectReceivable', 'Receivable')};
+    let use_qty['CollectReceivable', 'Receivable'] := 1;
+    let PROD := PROD union {('CollectReceivable', 'Money')};
+    let prod_qty['CollectReceivable', 'Money'] := 1;
+    let ARR := ARR union {('Money', settlement, 'CollectReceivable', settlement)};
+    let arr_qty['Money', settlement, 'CollectReceivable', settlement] := 1;
+}
+
+# Opening cash and the demand that arrives with the morning.
+let supplied['Money', first(TIME)] := supplied['Money', first(TIME)] + opening_cash;
+
+# Names the constraint file uses. Settlement is the morning after the last day.
+set OP_TIME ordered = TIME;
+set HORIZON ordered = TIME union {settlement};
+set RESOURCE = RES;
+set OPERATIONS = OPS;
+set INTEGER_OPS = {o in OPERATIONS: op_kind[o] = 1};
+set INTERNAL = CASHOPS;
+set BOR = USE;
+set BOP = PROD;
+param usage {(o, r) in BOR} = use_qty[o, r];
+param produce {(o, r) in BOP} = prod_qty[o, r];
+set ACTIVE within {HORIZON, OPERATIONS} =
+    setof {(o, t) in ACT} (t, o)
+    union setof {o in LOSE} (settlement, o)
+    union setof {o in OPERATIONS:
+        o == 'CashOut' || o == 'PenaltyOut' || o == 'CollectReceivable'} (settlement, o)
+    union setof {o in OPERATIONS: match(o, 'TerminalHold::') = 1} (settlement, o);
+param supply {RESOURCE, HORIZON} default 0;
+let {r in RES, t in TIME: supplied[r, t] > 0} supply[r, t] := supplied[r, t];
+param op_max {(t, o) in ACTIVE} =
+    if (o, t) in OMAX then omax_qty[o, t] else Infinity;
+param op_min {o in OPERATIONS} = omin[o];
+set ACTIVATION = TRIG;
+set ACT_GROUP = GRP;
+set PRIOR = PRI;
+set PRIOR_BUY = PBUY;
+set ARRIVAL within {RESOURCE, HORIZON, OPERATIONS, HORIZON} = ARR;
+param arrival_qty {(r, t, o, s) in ARRIVAL} = arr_qty[r, t, o, s];
+set CUM within {OPERATIONS, OP_TIME} = CUMSET;
+param cum_max {(o, t) in CUM} = cum_qty[o, t];
+param alpha = alpha_value;
+param cashout_op symbolic = 'CashOut';
+param penaltyout_op symbolic = 'PenaltyOut';

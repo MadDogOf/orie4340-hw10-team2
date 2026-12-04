@@ -1,0 +1,946 @@
+set TIME := 'Wed 3 Dec' 'Thu 4 Dec' 'Fri 5 Dec' 'Sat 6 Dec' 'Sun 7 Dec' 'Mon 8 Dec';
+param opening_cash := 400;
+param decay := 0.02;
+param pickup_hours := 2;
+param dropoff_hours := 2;
+param default_location := 'Garage';
+param online_shared_trips := 1;
+param package_minutes := 5;
+param package_worker := 'Doug';
+param studio_drive_hours := 0;    # the drive is left out [S66]
+param studio_drive_worker := '';
+set CUSTOMERS :=
+  'Store'
+  'dog show'
+  'online';
+set NO_LATE :=
+  'dog show';
+set DELIVERED :=
+  'Store';
+set SHARED_POOL :=
+  'Doug';
+set SMALL_BOX :=
+  'MediumFleece'
+  'MediumMesh'
+  'SmallFleece'
+  'SmallMesh'
+  'LargeFleeceTop'
+  'MediumFleeceTop'
+  'SmallFleeceTop'
+  'SmallPillow'
+  'MediumBundle'
+  'SmallBundle';
+param payment_offset :=
+  'Store' 1
+  'online' 0
+  'dog show' 3
+;
+set WORKERS :=
+  'Doug'
+  'Janey'
+  'Sew'
+  'Serge';
+param worker_unit :=
+  'Doug' 'hr'
+  'Janey' 'hr'
+  'Sew' 'hr'
+  'Serge' 'hr'
+;
+param worker_hours :=
+  'Doug' 'Wed 3 Dec' 10
+  'Doug' 'Thu 4 Dec' 10
+  'Doug' 'Fri 5 Dec' 10
+  'Doug' 'Sat 6 Dec' 10
+  'Doug' 'Sun 7 Dec' 10
+  'Doug' 'Mon 8 Dec' 10
+  'Janey' 'Wed 3 Dec' 4
+  'Janey' 'Thu 4 Dec' 10
+  'Janey' 'Fri 5 Dec' 10
+  'Janey' 'Sat 6 Dec' 10
+  'Janey' 'Sun 7 Dec' 10
+  'Janey' 'Mon 8 Dec' 10
+  'Sew' 'Wed 3 Dec' 24
+  'Sew' 'Thu 4 Dec' 24
+  'Sew' 'Fri 5 Dec' 24
+  'Sew' 'Sat 6 Dec' 24
+  'Sew' 'Sun 7 Dec' 24
+  'Sew' 'Mon 8 Dec' 24
+  'Serge' 'Wed 3 Dec' 24
+  'Serge' 'Thu 4 Dec' 24
+  'Serge' 'Fri 5 Dec' 24
+  'Serge' 'Sat 6 Dec' 24
+  'Serge' 'Sun 7 Dec' 24
+  'Serge' 'Mon 8 Dec' 24
+;
+param worker_pay :=
+  'Doug' 0
+  'Janey' 20
+  'Sew' 0
+  'Serge' 0
+;
+param worker_minimum :=
+  'Doug' 0
+  'Janey' 4
+  'Sew' 0
+  'Serge' 0
+;
+set WORKER_PLACE :=
+  'Janey';
+param worker_place :=
+  'Janey' 'Studio'
+;
+set ITEMS :=
+  '18PlasticRod'
+  '24PlasticRod'
+  '30PlasticRod'
+  '30MetalRod'
+  '36PlasticRod'
+  '36MetalRod'
+  'PlasticLegs'
+  'MetalLegs'
+  'Fleece'
+  'Mesh'
+  'Casing'
+  'SmallBox'
+  'LargeBox';
+param supply_unit :=
+  '18PlasticRod' 'ea'
+  '24PlasticRod' 'ea'
+  '30PlasticRod' 'ea'
+  '30MetalRod' 'ea'
+  '36PlasticRod' 'ea'
+  '36MetalRod' 'ea'
+  'PlasticLegs' 'ea'
+  'MetalLegs' 'ea'
+  'Fleece' 'yd'
+  'Mesh' 'yd'
+  'Casing' 'yd'
+  'SmallBox' 'ea'
+  'LargeBox' 'ea'
+;
+param supply_location :=
+  '18PlasticRod' 'Garage'
+  '24PlasticRod' 'Garage'
+  '30PlasticRod' 'Garage'
+  '30MetalRod' 'Garage'
+  '36PlasticRod' 'Garage'
+  '36MetalRod' 'Garage'
+  'PlasticLegs' 'Garage'
+  'MetalLegs' 'Garage'
+  'Fleece' 'Garage'
+  'Mesh' 'Garage'
+  'Casing' 'Garage'
+  'SmallBox' 'Garage'
+  'LargeBox' 'Garage'
+;
+param on_hand :=
+  '18PlasticRod' 'Wed 3 Dec' 10
+  '24PlasticRod' 'Wed 3 Dec' 12
+  '30PlasticRod' 'Wed 3 Dec' 7
+  '30MetalRod' 'Wed 3 Dec' 6
+  '36PlasticRod' 'Wed 3 Dec' 8
+  '36MetalRod' 'Wed 3 Dec' 12
+  'PlasticLegs' 'Wed 3 Dec' 60
+  'MetalLegs' 'Wed 3 Dec' 32
+  'Fleece' 'Wed 3 Dec' 80
+  'Mesh' 'Wed 3 Dec' 40
+  'Casing' 'Wed 3 Dec' 200
+  'SmallBox' 'Wed 3 Dec' 10
+  'LargeBox' 'Wed 3 Dec' 12
+;
+set BOUGHT :=
+  '18PlasticRod'
+  '24PlasticRod'
+  '30PlasticRod'
+  '30MetalRod'
+  '36PlasticRod'
+  '36MetalRod'
+  'PlasticLegs'
+  'MetalLegs'
+  'Fleece'
+  'Mesh'
+  'Casing'
+  'SmallBox'
+  'LargeBox';
+param batch :=
+  '18PlasticRod' 25
+  '24PlasticRod' 25
+  '30PlasticRod' 25
+  '30MetalRod' 5
+  '36PlasticRod' 25
+  '36MetalRod' 5
+  'PlasticLegs' 60
+  'MetalLegs' 25
+  'Fleece' 40
+  'Mesh' 100
+  'Casing' 50
+  'SmallBox' 20
+  'LargeBox' 20
+;
+param supply_price :=
+  '18PlasticRod' 30
+  '24PlasticRod' 36
+  '30PlasticRod' 42
+  '30MetalRod' 40
+  '36PlasticRod' 48
+  '36MetalRod' 50
+  'PlasticLegs' 100
+  'MetalLegs' 50
+  'Fleece' 400
+  'Mesh' 600
+  'Casing' 100
+  'SmallBox' 50
+  'LargeBox' 75
+;
+param supply_minimum :=
+  '18PlasticRod' 1
+  '24PlasticRod' 1
+  '30PlasticRod' 1
+  '30MetalRod' 2
+  '36PlasticRod' 1
+  '36MetalRod' 2
+  'PlasticLegs' 1
+  'MetalLegs' 1
+  'Fleece' 1
+  'Mesh' 1
+  'Casing' 1
+  'SmallBox' 1
+  'LargeBox' 1
+;
+param scrap_value :=
+  '18PlasticRod' 0
+  '24PlasticRod' 0
+  '30PlasticRod' 0
+  '30MetalRod' 0
+  '36PlasticRod' 0
+  '36MetalRod' 0
+  'PlasticLegs' 0
+  'MetalLegs' 0
+  'Fleece' 0
+  'Mesh' 0
+  'Casing' 0
+  'SmallBox' 0
+  'LargeBox' 0
+;
+param shipping :=
+  '18PlasticRod' 0
+  '24PlasticRod' 0
+  '30PlasticRod' 0
+  '30MetalRod' 0
+  '36PlasticRod' 0
+  '36MetalRod' 0
+  'PlasticLegs' 0
+  'MetalLegs' 0
+  'Fleece' 0
+  'Mesh' 0
+  'Casing' 0
+  'SmallBox' 0
+  'LargeBox' 0
+;
+set ORDERS :=
+  'Store' 'LargeMetalFleece'
+  'Store' 'LargePlasticFleece'
+  'Store' 'LargePlasticMesh'
+  'Store' 'LargeMetalMesh'
+  'Store' 'MediumFleece'
+  'Store' 'MediumMesh'
+  'Store' 'SmallFleece'
+  'Store' 'SmallMesh'
+  'Store' 'LargeFleeceTop'
+  'Store' 'MediumFleeceTop'
+  'Store' 'SmallFleeceTop'
+  'Store' '18PlasticRod'
+  'Store' '24PlasticRod'
+  'Store' '30PlasticRod'
+  'Store' '30MetalRod'
+  'Store' '36PlasticRod'
+  'Store' '36MetalRod'
+  'Store' 'PlasticLegs'
+  'Store' 'MetalLegs'
+  'Store' 'SmallPillow'
+  'dog show' 'SmallFleece'
+  'dog show' 'SmallMesh'
+  'dog show' 'SmallFleeceTop'
+  'dog show' 'SmallPillow'
+  'dog show' 'SmallQuiltBed'
+  'dog show' 'SpoiledDogBundle'
+  'dog show' 'SmallQuiltTop'
+  'online' 'LargePlasticFleece'
+  'online' 'LargePlasticMesh'
+  'online' 'MediumFleece'
+  'online' 'MediumMesh'
+  'online' 'SmallFleece'
+  'online' 'SmallMesh'
+  'online' 'LargeFleeceTop'
+  'online' 'MediumFleeceTop'
+  'online' 'SmallFleeceTop'
+  'online' 'SmallPillow'
+  'online' 'LargeBundle'
+  'online' 'MediumBundle'
+  'online' 'SmallBundle'
+;
+param orders :=
+  'Store' 'LargeMetalFleece' 'Wed 3 Dec' 4
+  'Store' 'LargeMetalFleece' 'Thu 4 Dec' 4
+  'Store' 'LargeMetalFleece' 'Fri 5 Dec' 4
+  'Store' 'LargeMetalFleece' 'Sat 6 Dec' 4
+  'Store' 'LargeMetalFleece' 'Sun 7 Dec' 4
+  'Store' 'LargeMetalFleece' 'Mon 8 Dec' 2
+  'Store' 'LargePlasticFleece' 'Wed 3 Dec' 5
+  'Store' 'LargePlasticFleece' 'Thu 4 Dec' 5
+  'Store' 'LargePlasticFleece' 'Fri 5 Dec' 5
+  'Store' 'LargePlasticFleece' 'Sat 6 Dec' 5
+  'Store' 'LargePlasticFleece' 'Sun 7 Dec' 5
+  'Store' 'LargePlasticFleece' 'Mon 8 Dec' 2
+  'Store' 'LargePlasticMesh' 'Wed 3 Dec' 6
+  'Store' 'LargePlasticMesh' 'Thu 4 Dec' 6
+  'Store' 'LargePlasticMesh' 'Fri 5 Dec' 6
+  'Store' 'LargePlasticMesh' 'Sat 6 Dec' 6
+  'Store' 'LargePlasticMesh' 'Sun 7 Dec' 6
+  'Store' 'LargePlasticMesh' 'Mon 8 Dec' 2
+  'Store' 'LargeMetalMesh' 'Wed 3 Dec' 1
+  'Store' 'LargeMetalMesh' 'Thu 4 Dec' 2
+  'Store' 'LargeMetalMesh' 'Fri 5 Dec' 3
+  'Store' 'LargeMetalMesh' 'Sat 6 Dec' 4
+  'Store' 'LargeMetalMesh' 'Sun 7 Dec' 5
+  'Store' 'LargeMetalMesh' 'Mon 8 Dec' 2
+  'Store' 'MediumFleece' 'Wed 3 Dec' 6
+  'Store' 'MediumFleece' 'Thu 4 Dec' 7
+  'Store' 'MediumFleece' 'Fri 5 Dec' 8
+  'Store' 'MediumFleece' 'Sat 6 Dec' 9
+  'Store' 'MediumFleece' 'Sun 7 Dec' 10
+  'Store' 'MediumFleece' 'Mon 8 Dec' 2
+  'Store' 'MediumMesh' 'Wed 3 Dec' 6
+  'Store' 'MediumMesh' 'Thu 4 Dec' 7
+  'Store' 'MediumMesh' 'Fri 5 Dec' 8
+  'Store' 'MediumMesh' 'Sat 6 Dec' 9
+  'Store' 'MediumMesh' 'Sun 7 Dec' 10
+  'Store' 'MediumMesh' 'Mon 8 Dec' 2
+  'Store' 'SmallFleece' 'Wed 3 Dec' 6
+  'Store' 'SmallFleece' 'Thu 4 Dec' 7
+  'Store' 'SmallFleece' 'Fri 5 Dec' 8
+  'Store' 'SmallFleece' 'Sat 6 Dec' 9
+  'Store' 'SmallFleece' 'Sun 7 Dec' 10
+  'Store' 'SmallFleece' 'Mon 8 Dec' 2
+  'Store' 'SmallMesh' 'Wed 3 Dec' 5
+  'Store' 'SmallMesh' 'Thu 4 Dec' 6
+  'Store' 'SmallMesh' 'Fri 5 Dec' 7
+  'Store' 'SmallMesh' 'Sat 6 Dec' 8
+  'Store' 'SmallMesh' 'Sun 7 Dec' 9
+  'Store' 'SmallMesh' 'Mon 8 Dec' 2
+  'Store' 'LargeFleeceTop' 'Wed 3 Dec' 10
+  'Store' 'LargeFleeceTop' 'Sun 7 Dec' 10
+  'Store' 'LargeFleeceTop' 'Mon 8 Dec' 2
+  'Store' 'MediumFleeceTop' 'Wed 3 Dec' 5
+  'Store' 'MediumFleeceTop' 'Sun 7 Dec' 5
+  'Store' 'MediumFleeceTop' 'Mon 8 Dec' 2
+  'Store' 'SmallFleeceTop' 'Wed 3 Dec' 8
+  'Store' 'SmallFleeceTop' 'Sun 7 Dec' 8
+  'Store' 'SmallFleeceTop' 'Mon 8 Dec' 2
+  'Store' '18PlasticRod' 'Wed 3 Dec' 2
+  'Store' '24PlasticRod' 'Wed 3 Dec' 4
+  'Store' '30PlasticRod' 'Wed 3 Dec' 6
+  'Store' '30MetalRod' 'Wed 3 Dec' 8
+  'Store' '36PlasticRod' 'Wed 3 Dec' 10
+  'Store' '36MetalRod' 'Wed 3 Dec' 5
+  'Store' 'PlasticLegs' 'Wed 3 Dec' 5
+  'Store' 'MetalLegs' 'Wed 3 Dec' 10
+  'Store' 'SmallPillow' 'Wed 3 Dec' 12
+  'Store' 'SmallPillow' 'Thu 4 Dec' 14
+  'Store' 'SmallPillow' 'Fri 5 Dec' 15
+  'Store' 'SmallPillow' 'Sat 6 Dec' 15
+  'Store' 'SmallPillow' 'Sun 7 Dec' 15
+  'Store' 'SmallPillow' 'Mon 8 Dec' 5
+  'dog show' 'SmallFleece' 'Sun 7 Dec' 10
+  'dog show' 'SmallMesh' 'Sun 7 Dec' 10
+  'dog show' 'SmallFleeceTop' 'Sun 7 Dec' 5
+  'dog show' 'SmallPillow' 'Sun 7 Dec' 20
+  'dog show' 'SmallQuiltBed' 'Sun 7 Dec' 10
+  'dog show' 'SpoiledDogBundle' 'Sun 7 Dec' 5
+  'dog show' 'SmallQuiltTop' 'Sun 7 Dec' 5
+  'online' 'LargePlasticFleece' 'Wed 3 Dec' 1
+  'online' 'LargePlasticFleece' 'Thu 4 Dec' 2
+  'online' 'LargePlasticFleece' 'Fri 5 Dec' 3
+  'online' 'LargePlasticFleece' 'Sat 6 Dec' 1
+  'online' 'LargePlasticFleece' 'Sun 7 Dec' 1
+  'online' 'LargePlasticMesh' 'Wed 3 Dec' 2
+  'online' 'LargePlasticMesh' 'Thu 4 Dec' 2
+  'online' 'LargePlasticMesh' 'Fri 5 Dec' 2
+  'online' 'LargePlasticMesh' 'Sat 6 Dec' 2
+  'online' 'LargePlasticMesh' 'Sun 7 Dec' 3
+  'online' 'MediumFleece' 'Wed 3 Dec' 3
+  'online' 'MediumFleece' 'Thu 4 Dec' 2
+  'online' 'MediumFleece' 'Fri 5 Dec' 3
+  'online' 'MediumFleece' 'Sat 6 Dec' 1
+  'online' 'MediumFleece' 'Sun 7 Dec' 2
+  'online' 'MediumMesh' 'Wed 3 Dec' 1
+  'online' 'MediumMesh' 'Thu 4 Dec' 2
+  'online' 'MediumMesh' 'Fri 5 Dec' 4
+  'online' 'MediumMesh' 'Sat 6 Dec' 1
+  'online' 'MediumMesh' 'Sun 7 Dec' 3
+  'online' 'SmallFleece' 'Wed 3 Dec' 2
+  'online' 'SmallFleece' 'Thu 4 Dec' 2
+  'online' 'SmallFleece' 'Fri 5 Dec' 3
+  'online' 'SmallFleece' 'Sat 6 Dec' 2
+  'online' 'SmallFleece' 'Sun 7 Dec' 2
+  'online' 'SmallMesh' 'Wed 3 Dec' 3
+  'online' 'SmallMesh' 'Thu 4 Dec' 2
+  'online' 'SmallMesh' 'Fri 5 Dec' 2
+  'online' 'SmallMesh' 'Sat 6 Dec' 3
+  'online' 'SmallMesh' 'Sun 7 Dec' 3
+  'online' 'LargeFleeceTop' 'Wed 3 Dec' 1
+  'online' 'LargeFleeceTop' 'Thu 4 Dec' 2
+  'online' 'LargeFleeceTop' 'Fri 5 Dec' 3
+  'online' 'LargeFleeceTop' 'Sat 6 Dec' 4
+  'online' 'LargeFleeceTop' 'Sun 7 Dec' 5
+  'online' 'MediumFleeceTop' 'Wed 3 Dec' 2
+  'online' 'MediumFleeceTop' 'Thu 4 Dec' 3
+  'online' 'MediumFleeceTop' 'Fri 5 Dec' 5
+  'online' 'MediumFleeceTop' 'Sat 6 Dec' 6
+  'online' 'MediumFleeceTop' 'Sun 7 Dec' 6
+  'online' 'SmallFleeceTop' 'Wed 3 Dec' 3
+  'online' 'SmallFleeceTop' 'Thu 4 Dec' 2
+  'online' 'SmallFleeceTop' 'Fri 5 Dec' 4
+  'online' 'SmallFleeceTop' 'Sat 6 Dec' 7
+  'online' 'SmallFleeceTop' 'Sun 7 Dec' 7
+  'online' 'SmallPillow' 'Wed 3 Dec' 1
+  'online' 'SmallPillow' 'Thu 4 Dec' 3
+  'online' 'SmallPillow' 'Fri 5 Dec' 2
+  'online' 'SmallPillow' 'Sat 6 Dec' 2
+  'online' 'SmallPillow' 'Sun 7 Dec' 3
+  'online' 'LargeBundle' 'Wed 3 Dec' 5
+  'online' 'LargeBundle' 'Sun 7 Dec' 5
+  'online' 'MediumBundle' 'Wed 3 Dec' 5
+  'online' 'MediumBundle' 'Sun 7 Dec' 5
+  'online' 'SmallBundle' 'Wed 3 Dec' 2
+  'online' 'SmallBundle' 'Sun 7 Dec' 2
+;
+param sell_price :=
+  'Store' 'LargeMetalFleece' 100
+  'Store' 'LargePlasticFleece' 60
+  'Store' 'LargePlasticMesh' 50
+  'Store' 'LargeMetalMesh' 80
+  'Store' 'MediumFleece' 50
+  'Store' 'MediumMesh' 30
+  'Store' 'SmallFleece' 30
+  'Store' 'SmallMesh' 20
+  'Store' 'LargeFleeceTop' 30
+  'Store' 'MediumFleeceTop' 25
+  'Store' 'SmallFleeceTop' 15
+  'Store' '18PlasticRod' 3
+  'Store' '24PlasticRod' 4
+  'Store' '30PlasticRod' 5
+  'Store' '30MetalRod' 8
+  'Store' '36PlasticRod' 6
+  'Store' '36MetalRod' 12
+  'Store' 'PlasticLegs' 3
+  'Store' 'MetalLegs' 5
+  'Store' 'SmallPillow' 5
+  'dog show' 'SmallFleece' 65
+  'dog show' 'SmallMesh' 45
+  'dog show' 'SmallFleeceTop' 40
+  'dog show' 'SmallPillow' 15
+  'dog show' 'SmallQuiltBed' 55
+  'dog show' 'SpoiledDogBundle' 125
+  'dog show' 'SmallQuiltTop' 30
+  'online' 'LargePlasticFleece' 65
+  'online' 'LargePlasticMesh' 55
+  'online' 'MediumFleece' 55
+  'online' 'MediumMesh' 35
+  'online' 'SmallFleece' 35
+  'online' 'SmallMesh' 25
+  'online' 'LargeFleeceTop' 25
+  'online' 'MediumFleeceTop' 20
+  'online' 'SmallFleeceTop' 15
+  'online' 'SmallPillow' 6
+  'online' 'LargeBundle' 80
+  'online' 'MediumBundle' 55
+  'online' 'SmallBundle' 40
+;
+set PACK :=
+  'LargePlasticFleece' 'LargeFleeceTop'
+  'LargePlasticFleece' 'LPFrame'
+  'LargePlasticMesh' 'LargeMeshTop'
+  'LargePlasticMesh' 'LPFrame'
+  'MediumFleece' 'MediumFleeceTop'
+  'MediumFleece' 'MPFrame'
+  'MediumMesh' 'MediumMeshTop'
+  'MediumMesh' 'MPFrame'
+  'SmallFleece' 'SmallFleeceTop'
+  'SmallFleece' 'SPFrame'
+  'SmallMesh' 'SmallMeshTop'
+  'SmallMesh' 'SPFrame'
+;
+set BILL :=
+  'LargeFleeceTop' 'Fleece'
+  'LargeFleeceTop' 'Casing'
+  'LargeFleeceTop' 'Doug'
+  'MediumFleeceTop' 'Fleece'
+  'MediumFleeceTop' 'Casing'
+  'MediumFleeceTop' 'Doug'
+  'SmallFleeceTop' 'Fleece'
+  'SmallFleeceTop' 'Casing'
+  'SmallFleeceTop' 'Doug'
+  'SmallFleeceTop' 'FleeceScrap'
+  'LargeMeshTop' 'Mesh'
+  'LargeMeshTop' 'Casing'
+  'LargeMeshTop' 'Doug'
+  'MediumMeshTop' 'Mesh'
+  'MediumMeshTop' 'Casing'
+  'MediumMeshTop' 'Doug'
+  'SmallMeshTop' 'Mesh'
+  'SmallMeshTop' 'Casing'
+  'SmallMeshTop' 'Doug'
+  'SmallMeshTop' 'MeshScrap'
+  'LPFrame' 'PlasticLegs'
+  'LPFrame' '36PlasticRod'
+  'LPFrame' '30PlasticRod'
+  'MPFrame' 'PlasticLegs'
+  'MPFrame' '24PlasticRod'
+  'MPFrame' '30PlasticRod'
+  'SPFrame' 'PlasticLegs'
+  'SPFrame' '24PlasticRod'
+  'SPFrame' '18PlasticRod'
+  'LMFrame' 'MetalLegs'
+  'LMFrame' '36MetalRod'
+  'LMFrame' '30MetalRod'
+  'LargePlasticMesh' 'LargeMeshTop'
+  'LargePlasticMesh' 'LPFrame'
+  'LargePlasticMesh' 'Doug'
+  'LargeMetalMesh' 'LargeMeshTop'
+  'LargeMetalMesh' 'LMFrame'
+  'LargeMetalMesh' 'Doug'
+  'MediumMesh' 'MediumMeshTop'
+  'MediumMesh' 'MPFrame'
+  'MediumMesh' 'Doug'
+  'SmallMesh' 'SmallMeshTop'
+  'SmallMesh' 'SPFrame'
+  'SmallMesh' 'Doug'
+  'LargePlasticFleece' 'LargeFleeceTop'
+  'LargePlasticFleece' 'LPFrame'
+  'LargePlasticFleece' 'Doug'
+  'LargeMetalFleece' 'LargeFleeceTop'
+  'LargeMetalFleece' 'LMFrame'
+  'LargeMetalFleece' 'Doug'
+  'MediumFleece' 'MediumFleeceTop'
+  'MediumFleece' 'MPFrame'
+  'MediumFleece' 'Doug'
+  'SmallFleece' 'SmallFleeceTop'
+  'SmallFleece' 'SPFrame'
+  'SmallFleece' 'Doug'
+  'SmallPillow' 'FleeceScrap'
+  'SmallPillow' 'Doug'
+  'SmallQuiltBed' 'SmallQuiltTop'
+  'SmallQuiltBed' 'SPFrame'
+  'SmallQuiltBed' 'Doug'
+  'MediumQuiltBed' 'MediumQuiltTop'
+  'MediumQuiltBed' 'MPFrame'
+  'MediumQuiltBed' 'Doug'
+  'LargePlasticQuiltBed' 'LargeQuiltTop'
+  'LargePlasticQuiltBed' 'LPFrame'
+  'LargePlasticQuiltBed' 'Doug'
+  'LargeMetalQuiltBed' 'LargeQuiltTop'
+  'LargeMetalQuiltBed' 'LMFrame'
+  'LargeMetalQuiltBed' 'Doug'
+  'SmallBundle' 'SPFrame'
+  'SmallBundle' 'SmallMeshTop'
+  'SmallBundle' 'SmallFleeceTop'
+  'MediumBundle' 'MPFrame'
+  'MediumBundle' 'MediumMeshTop'
+  'MediumBundle' 'MediumFleeceTop'
+  'LargeBundle' 'LPFrame'
+  'LargeBundle' 'LargeMeshTop'
+  'LargeBundle' 'LargeFleeceTop'
+  'SpoiledDogBundle' 'SmallBundle'
+  'SpoiledDogBundle' 'SmallPillow'
+;
+param bill_amount :=
+  'LargeFleeceTop' 'Fleece' 1
+  'LargeFleeceTop' 'Casing' 3.666666666666667
+  'LargeFleeceTop' 'Doug' 25
+  'MediumFleeceTop' 'Fleece' 0.66666666666666663
+  'MediumFleeceTop' 'Casing' 3
+  'MediumFleeceTop' 'Doug' 20
+  'SmallFleeceTop' 'Fleece' 0.5
+  'SmallFleeceTop' 'Casing' 2.333333333333333
+  'SmallFleeceTop' 'Doug' 15
+  'SmallFleeceTop' 'FleeceScrap' -1
+  'LargeMeshTop' 'Mesh' 1
+  'LargeMeshTop' 'Casing' 3.666666666666667
+  'LargeMeshTop' 'Doug' 12
+  'MediumMeshTop' 'Mesh' 0.66666666666666663
+  'MediumMeshTop' 'Casing' 3
+  'MediumMeshTop' 'Doug' 8
+  'SmallMeshTop' 'Mesh' 0.5
+  'SmallMeshTop' 'Casing' 2.3333333333333335
+  'SmallMeshTop' 'Doug' 4
+  'SmallMeshTop' 'MeshScrap' -1
+  'LPFrame' 'PlasticLegs' 4
+  'LPFrame' '36PlasticRod' 2
+  'LPFrame' '30PlasticRod' 2
+  'MPFrame' 'PlasticLegs' 4
+  'MPFrame' '24PlasticRod' 2
+  'MPFrame' '30PlasticRod' 2
+  'SPFrame' 'PlasticLegs' 4
+  'SPFrame' '24PlasticRod' 2
+  'SPFrame' '18PlasticRod' 2
+  'LMFrame' 'MetalLegs' 4
+  'LMFrame' '36MetalRod' 2
+  'LMFrame' '30MetalRod' 2
+  'LargePlasticMesh' 'LargeMeshTop' 1
+  'LargePlasticMesh' 'LPFrame' 1
+  'LargePlasticMesh' 'Doug' 12
+  'LargeMetalMesh' 'LargeMeshTop' 1
+  'LargeMetalMesh' 'LMFrame' 1
+  'LargeMetalMesh' 'Doug' 15
+  'MediumMesh' 'MediumMeshTop' 1
+  'MediumMesh' 'MPFrame' 1
+  'MediumMesh' 'Doug' 8
+  'SmallMesh' 'SmallMeshTop' 1
+  'SmallMesh' 'SPFrame' 1
+  'SmallMesh' 'Doug' 5
+  'LargePlasticFleece' 'LargeFleeceTop' 1
+  'LargePlasticFleece' 'LPFrame' 1
+  'LargePlasticFleece' 'Doug' 12
+  'LargeMetalFleece' 'LargeFleeceTop' 1
+  'LargeMetalFleece' 'LMFrame' 1
+  'LargeMetalFleece' 'Doug' 15
+  'MediumFleece' 'MediumFleeceTop' 1
+  'MediumFleece' 'MPFrame' 1
+  'MediumFleece' 'Doug' 8
+  'SmallFleece' 'SmallFleeceTop' 1
+  'SmallFleece' 'SPFrame' 1
+  'SmallFleece' 'Doug' 5
+  'SmallPillow' 'FleeceScrap' 1
+  'SmallPillow' 'Doug' 3
+  'SmallQuiltBed' 'SmallQuiltTop' 1
+  'SmallQuiltBed' 'SPFrame' 1
+  'SmallQuiltBed' 'Doug' 5
+  'MediumQuiltBed' 'MediumQuiltTop' 1
+  'MediumQuiltBed' 'MPFrame' 1
+  'MediumQuiltBed' 'Doug' 8
+  'LargePlasticQuiltBed' 'LargeQuiltTop' 1
+  'LargePlasticQuiltBed' 'LPFrame' 1
+  'LargePlasticQuiltBed' 'Doug' 12
+  'LargeMetalQuiltBed' 'LargeQuiltTop' 1
+  'LargeMetalQuiltBed' 'LMFrame' 1
+  'LargeMetalQuiltBed' 'Doug' 15
+  'SmallBundle' 'SPFrame' 1
+  'SmallBundle' 'SmallMeshTop' 1
+  'SmallBundle' 'SmallFleeceTop' 1
+  'MediumBundle' 'MPFrame' 1
+  'MediumBundle' 'MediumMeshTop' 1
+  'MediumBundle' 'MediumFleeceTop' 1
+  'LargeBundle' 'LPFrame' 1
+  'LargeBundle' 'LargeMeshTop' 1
+  'LargeBundle' 'LargeFleeceTop' 1
+  'SpoiledDogBundle' 'SmallBundle' 1
+  'SpoiledDogBundle' 'SmallPillow' 1
+;
+param bill_unit :=
+  'LargeFleeceTop' 'Fleece' 'yd'
+  'LargeFleeceTop' 'Casing' 'yd'
+  'LargeFleeceTop' 'Doug' 'min'
+  'MediumFleeceTop' 'Fleece' 'yd'
+  'MediumFleeceTop' 'Casing' 'yd'
+  'MediumFleeceTop' 'Doug' 'min'
+  'SmallFleeceTop' 'Fleece' 'yd'
+  'SmallFleeceTop' 'Casing' 'yd'
+  'SmallFleeceTop' 'Doug' 'min'
+  'SmallFleeceTop' 'FleeceScrap' 'ea'
+  'LargeMeshTop' 'Mesh' 'yd'
+  'LargeMeshTop' 'Casing' 'yd'
+  'LargeMeshTop' 'Doug' 'min'
+  'MediumMeshTop' 'Mesh' 'yd'
+  'MediumMeshTop' 'Casing' 'yd'
+  'MediumMeshTop' 'Doug' 'min'
+  'SmallMeshTop' 'Mesh' 'yd'
+  'SmallMeshTop' 'Casing' 'yd'
+  'SmallMeshTop' 'Doug' 'min'
+  'SmallMeshTop' 'MeshScrap' 'ea'
+  'LPFrame' 'PlasticLegs' 'ea'
+  'LPFrame' '36PlasticRod' 'ea'
+  'LPFrame' '30PlasticRod' 'ea'
+  'MPFrame' 'PlasticLegs' 'ea'
+  'MPFrame' '24PlasticRod' 'ea'
+  'MPFrame' '30PlasticRod' 'ea'
+  'SPFrame' 'PlasticLegs' 'ea'
+  'SPFrame' '24PlasticRod' 'ea'
+  'SPFrame' '18PlasticRod' 'ea'
+  'LMFrame' 'MetalLegs' 'ea'
+  'LMFrame' '36MetalRod' 'ea'
+  'LMFrame' '30MetalRod' 'ea'
+  'LargePlasticMesh' 'LargeMeshTop' 'ea'
+  'LargePlasticMesh' 'LPFrame' 'ea'
+  'LargePlasticMesh' 'Doug' 'min'
+  'LargeMetalMesh' 'LargeMeshTop' 'ea'
+  'LargeMetalMesh' 'LMFrame' 'ea'
+  'LargeMetalMesh' 'Doug' 'min'
+  'MediumMesh' 'MediumMeshTop' 'ea'
+  'MediumMesh' 'MPFrame' 'ea'
+  'MediumMesh' 'Doug' 'min'
+  'SmallMesh' 'SmallMeshTop' 'ea'
+  'SmallMesh' 'SPFrame' 'ea'
+  'SmallMesh' 'Doug' 'min'
+  'LargePlasticFleece' 'LargeFleeceTop' 'ea'
+  'LargePlasticFleece' 'LPFrame' 'ea'
+  'LargePlasticFleece' 'Doug' 'min'
+  'LargeMetalFleece' 'LargeFleeceTop' 'ea'
+  'LargeMetalFleece' 'LMFrame' 'ea'
+  'LargeMetalFleece' 'Doug' 'min'
+  'MediumFleece' 'MediumFleeceTop' 'ea'
+  'MediumFleece' 'MPFrame' 'ea'
+  'MediumFleece' 'Doug' 'min'
+  'SmallFleece' 'SmallFleeceTop' 'ea'
+  'SmallFleece' 'SPFrame' 'ea'
+  'SmallFleece' 'Doug' 'min'
+  'SmallPillow' 'FleeceScrap' 'ea'
+  'SmallPillow' 'Doug' 'min'
+  'SmallQuiltBed' 'SmallQuiltTop' 'ea'
+  'SmallQuiltBed' 'SPFrame' 'ea'
+  'SmallQuiltBed' 'Doug' 'min'
+  'MediumQuiltBed' 'MediumQuiltTop' 'ea'
+  'MediumQuiltBed' 'MPFrame' 'ea'
+  'MediumQuiltBed' 'Doug' 'min'
+  'LargePlasticQuiltBed' 'LargeQuiltTop' 'ea'
+  'LargePlasticQuiltBed' 'LPFrame' 'ea'
+  'LargePlasticQuiltBed' 'Doug' 'min'
+  'LargeMetalQuiltBed' 'LargeQuiltTop' 'ea'
+  'LargeMetalQuiltBed' 'LMFrame' 'ea'
+  'LargeMetalQuiltBed' 'Doug' 'min'
+  'SmallBundle' 'SPFrame' 'ea'
+  'SmallBundle' 'SmallMeshTop' 'ea'
+  'SmallBundle' 'SmallFleeceTop' 'ea'
+  'MediumBundle' 'MPFrame' 'ea'
+  'MediumBundle' 'MediumMeshTop' 'ea'
+  'MediumBundle' 'MediumFleeceTop' 'ea'
+  'LargeBundle' 'LPFrame' 'ea'
+  'LargeBundle' 'LargeMeshTop' 'ea'
+  'LargeBundle' 'LargeFleeceTop' 'ea'
+  'SpoiledDogBundle' 'SmallBundle' 'ea'
+  'SpoiledDogBundle' 'SmallPillow' 'ea'
+;
+param bill_place :=
+  'LargeFleeceTop' 'Garage'
+  'MediumFleeceTop' 'Garage'
+  'SmallFleeceTop' 'Garage'
+  'LargeMeshTop' 'Garage'
+  'MediumMeshTop' 'Garage'
+  'SmallMeshTop' 'Garage'
+  'LPFrame' 'Garage'
+  'MPFrame' 'Garage'
+  'SPFrame' 'Garage'
+  'LMFrame' 'Garage'
+  'LargePlasticMesh' 'Garage'
+  'LargeMetalMesh' 'Garage'
+  'MediumMesh' 'Garage'
+  'SmallMesh' 'Garage'
+  'LargePlasticFleece' 'Garage'
+  'LargeMetalFleece' 'Garage'
+  'MediumFleece' 'Garage'
+  'SmallFleece' 'Garage'
+  'SmallPillow' 'Garage'
+  'SmallQuiltBed' 'Garage'
+  'MediumQuiltBed' 'Garage'
+  'LargePlasticQuiltBed' 'Garage'
+  'LargeMetalQuiltBed' 'Garage'
+  'SmallBundle' 'Garage'
+  'MediumBundle' 'Garage'
+  'LargeBundle' 'Garage'
+  'SpoiledDogBundle' 'Garage'
+;
+param bill_machine :=
+  'LargeFleeceTop' 'Doug' 'Serge'
+  'MediumFleeceTop' 'Doug' 'Serge'
+  'SmallFleeceTop' 'Doug' 'Serge'
+  'LargeMeshTop' 'Doug' 'Serge'
+  'MediumMeshTop' 'Doug' 'Serge'
+  'SmallMeshTop' 'Doug' 'Serge'
+  'SmallPillow' 'Doug' 'Serge'
+;
+set SUBS :=
+  'LargeFleeceTop' 'Doug' 'Janey'
+  'MediumFleeceTop' 'Doug' 'Janey'
+  'SmallFleeceTop' 'Doug' 'Janey'
+  'LargeMeshTop' 'Doug' 'Janey'
+  'MediumMeshTop' 'Doug' 'Janey'
+  'SmallMeshTop' 'Doug' 'Janey'
+  'SmallPillow' 'Doug' 'Janey'
+;
+param sub_amount :=
+  'LargeFleeceTop' 'Doug' 'Janey' 20
+  'MediumFleeceTop' 'Doug' 'Janey' 15
+  'SmallFleeceTop' 'Doug' 'Janey' 10
+  'LargeMeshTop' 'Doug' 'Janey' 15
+  'MediumMeshTop' 'Doug' 'Janey' 10
+  'SmallMeshTop' 'Doug' 'Janey' 5
+  'SmallPillow' 'Doug' 'Janey' 3
+;
+param sub_unit :=
+  'LargeFleeceTop' 'Doug' 'Janey' 'min'
+  'MediumFleeceTop' 'Doug' 'Janey' 'min'
+  'SmallFleeceTop' 'Doug' 'Janey' 'min'
+  'LargeMeshTop' 'Doug' 'Janey' 'min'
+  'MediumMeshTop' 'Doug' 'Janey' 'min'
+  'SmallMeshTop' 'Doug' 'Janey' 'min'
+  'SmallPillow' 'Doug' 'Janey' 'min'
+;
+param sub_penalty :=
+  'LargeFleeceTop' 'Doug' 'Janey' 0
+  'MediumFleeceTop' 'Doug' 'Janey' 0
+  'SmallFleeceTop' 'Doug' 'Janey' 0
+  'LargeMeshTop' 'Doug' 'Janey' 0
+  'MediumMeshTop' 'Doug' 'Janey' 0
+  'SmallMeshTop' 'Doug' 'Janey' 0
+  'SmallPillow' 'Doug' 'Janey' 0
+;
+param sub_mix :=
+  'LargeFleeceTop' 'Doug' 'Janey' 0
+  'MediumFleeceTop' 'Doug' 'Janey' 0
+  'SmallFleeceTop' 'Doug' 'Janey' 0
+  'LargeMeshTop' 'Doug' 'Janey' 0
+  'MediumMeshTop' 'Doug' 'Janey' 0
+  'SmallMeshTop' 'Doug' 'Janey' 0
+  'SmallPillow' 'Doug' 'Janey' 0
+;
+param sub_machine :=
+  'LargeFleeceTop' 'Doug' 'Janey' 'Sew'
+  'MediumFleeceTop' 'Doug' 'Janey' 'Sew'
+  'SmallFleeceTop' 'Doug' 'Janey' 'Sew'
+  'LargeMeshTop' 'Doug' 'Janey' 'Sew'
+  'MediumMeshTop' 'Doug' 'Janey' 'Sew'
+  'SmallMeshTop' 'Doug' 'Janey' 'Sew'
+  'SmallPillow' 'Doug' 'Janey' 'Sew'
+;
+set TRANSFERS :=
+  'GarageToStudio'
+  'StudioToGarage';
+param origin :=
+  'GarageToStudio' 'Garage'
+  'StudioToGarage' 'Studio'
+;
+param destination :=
+  'GarageToStudio' 'Studio'
+  'StudioToGarage' 'Garage'
+;
+param transfer_cost :=
+  'GarageToStudio' 30
+  'StudioToGarage' 50
+;
+param transfer_offset :=
+  'GarageToStudio' 0
+  'StudioToGarage' 1
+;
+set HAUL :=
+  'GarageToStudio' 'Fleece'
+  'GarageToStudio' 'Mesh'
+  'GarageToStudio' 'Casing'
+  'StudioToGarage' 'LargeFleeceTop'
+  'StudioToGarage' 'MediumFleeceTop'
+  'StudioToGarage' 'SmallFleeceTop'
+  'StudioToGarage' 'LargeMeshTop'
+  'StudioToGarage' 'MediumMeshTop'
+  'StudioToGarage' 'SmallMeshTop'
+  'StudioToGarage' 'FleeceScrap'
+  'StudioToGarage' 'SmallPillow'
+  'StudioToGarage' 'Fleece'
+  'StudioToGarage' 'Mesh'
+  'StudioToGarage' 'Casing'
+;
+set RECIPES :=
+  'FabricBundle'
+  'SmallQuiltTop'
+  'MediumQuiltTop'
+  'LargeQuiltTop'
+  'MetalBundle';
+param recipe_cost :=
+  'FabricBundle' 830
+  'SmallQuiltTop' 15
+  'MediumQuiltTop' 25
+  'LargeQuiltTop' 35
+  'MetalBundle' 200
+;
+param recipe_lead :=
+  'FabricBundle' 0
+  'SmallQuiltTop' 2
+  'MediumQuiltTop' 2
+  'LargeQuiltTop' 2
+  'MetalBundle' 0
+;
+param recipe_minimum :=
+  'FabricBundle' 1
+  'SmallQuiltTop' 3
+  'MediumQuiltTop' 3
+  'LargeQuiltTop' 3
+  'MetalBundle' 1
+;
+param recipe_pickup :=
+  'FabricBundle' 0
+  'SmallQuiltTop' 0
+  'MediumQuiltTop' 0
+  'LargeQuiltTop' 0
+  'MetalBundle' 1
+;
+param recipe_place :=
+  'FabricBundle' 'Garage'
+  'SmallQuiltTop' 'Garage'
+  'MediumQuiltTop' 'Garage'
+  'LargeQuiltTop' 'Garage'
+  'MetalBundle' 'Garage'
+;
+param recipe_alternate :=
+  'FabricBundle' 'Studio'
+;
+param recipe_cap :=
+  'SmallQuiltTop' 'Wed 3 Dec' 5
+  'SmallQuiltTop' 'Thu 4 Dec' 5
+  'SmallQuiltTop' 'Fri 5 Dec' 5
+  'SmallQuiltTop' 'Sat 6 Dec' 5
+  'SmallQuiltTop' 'Sun 7 Dec' 0
+  'SmallQuiltTop' 'Mon 8 Dec' 0
+  'MediumQuiltTop' 'Wed 3 Dec' 5
+  'MediumQuiltTop' 'Thu 4 Dec' 5
+  'MediumQuiltTop' 'Fri 5 Dec' 5
+  'MediumQuiltTop' 'Sat 6 Dec' 5
+  'MediumQuiltTop' 'Sun 7 Dec' 0
+  'MediumQuiltTop' 'Mon 8 Dec' 0
+  'LargeQuiltTop' 'Wed 3 Dec' 5
+  'LargeQuiltTop' 'Thu 4 Dec' 5
+  'LargeQuiltTop' 'Fri 5 Dec' 5
+  'LargeQuiltTop' 'Sat 6 Dec' 5
+  'LargeQuiltTop' 'Sun 7 Dec' 0
+  'LargeQuiltTop' 'Mon 8 Dec' 0
+;
+set RECIPE_OUT :=
+  'FabricBundle' 'Fleece'
+  'FabricBundle' 'Mesh'
+  'FabricBundle' 'Casing'
+  'SmallQuiltTop' 'SmallQuiltTop'
+  'MediumQuiltTop' 'MediumQuiltTop'
+  'LargeQuiltTop' 'LargeQuiltTop'
+  'MetalBundle' '30MetalRod'
+  'MetalBundle' '36MetalRod'
+  'MetalBundle' 'MetalLegs'
+;
+param recipe_amount :=
+  'FabricBundle' 'Fleece' 30
+  'FabricBundle' 'Mesh' 30
+  'FabricBundle' 'Casing' 200
+  'SmallQuiltTop' 'SmallQuiltTop' 1
+  'MediumQuiltTop' 'MediumQuiltTop' 1
+  'LargeQuiltTop' 'LargeQuiltTop' 1
+  'MetalBundle' '30MetalRod' 10
+  'MetalBundle' '36MetalRod' 10
+  'MetalBundle' 'MetalLegs' 20
+;
+param recipe_unit :=
+  'FabricBundle' 'Fleece' 'yd'
+  'FabricBundle' 'Mesh' 'yd'
+  'FabricBundle' 'Casing' 'yd'
+  'SmallQuiltTop' 'SmallQuiltTop' 'ea'
+  'MediumQuiltTop' 'MediumQuiltTop' 'ea'
+  'LargeQuiltTop' 'LargeQuiltTop' 'ea'
+  'MetalBundle' '30MetalRod' 'ea'
+  'MetalBundle' '36MetalRod' 'ea'
+  'MetalBundle' 'MetalLegs' 'ea'
+;

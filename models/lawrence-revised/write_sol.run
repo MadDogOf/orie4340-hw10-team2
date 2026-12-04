@@ -1,0 +1,24 @@
+# Rewrite the saved solution while Execute still holds it.
+param comma default 1;
+printf 'objective\t%.12g\nstatus\t%s\nseconds\t%.12g\nbound\t%.12g\n',
+    Value, solve_result, _solve_elapsed_time, Value.bestbound > 'results/solve.tsv';
+printf 'day\toperation\tquantity\n' > 'results/execute.tsv';
+printf {(t, o) in ACTIVE: Execute[t, o] > 1e-6}
+    '%s\t%s\t%.12g\n', t, o, Execute[t, o] >> 'results/execute.tsv';
+
+printf '{\n  "objective": %.12g,\n  "best_bound": %.12g,\n  "status": "%s",\n  "quantity": {' ,
+    Value, Value.bestbound, solve_result > 'results/HW10.sol.json';
+let comma := 1;
+for {(t, o) in ACTIVE: Execute[t, o] > 1e-6} {
+    printf '%s\n    "%s|%s": %.12g',
+        (if comma then '' else ','), o, t, Execute[t, o] >> 'results/HW10.sol.json';
+    let comma := 0;
+}
+printf '\n  },\n  "used": {' >> 'results/HW10.sol.json';
+let comma := 1;
+for {(t, o) in ACTIVE: op_min[o] > 1 and Used[t, o] > 0.5} {
+    printf '%s\n    "%s|%s": %.12g',
+        (if comma then '' else ','), o, t, Used[t, o] >> 'results/HW10.sol.json';
+    let comma := 0;
+}
+printf '\n  }\n}\n' >> 'results/HW10.sol.json';

@@ -1,0 +1,208 @@
+# TINY A — Two locations and delayed assembly.
+#
+# Stresses: morning courier, Janey at the studio, night return (offset 1),
+# location-specific stock, and late store fulfillment.
+#
+# One prepared fleece input and one frame sit at the garage. Doug's serger
+# minutes are zero on Day 1, so only Janey's studio make can finish the top.
+# The night van brings the top back for Day 2 morning; Doug assembles the bed
+# and delivers to the store then.
+#
+#                  Day1  Day2
+#   Store bed         1     0   price $200, late allowed, offset 1
+#   Fleece material   1     0   at garage
+#   Small frame       1     0   at garage
+#   Doug (hr)         0     3   free. Serge is 1 hour, so Day 2 cannot also sew
+#   Janey hire        4h max / 4h min when hired ($20/hr)
+#   Cash            $160
+#
+# Couriers: Garage→Studio $30 offset 0 (material); Studio→Garage $50 offset 1 (top).
+# Store drop-off uses 2 of Doug's hours. Assembly is 5 minutes.
+# Day 2 is 3 hours: enough to assemble and drop off (125 min), not enough to
+# serge as well (185 min). Janey has to sew the top on Day 1.
+#
+# Anticipated answer (revenue $200, spend $160, profit $40, cash $160 → $200):
+#                     Day1 Day2
+#   Courier Morning      1    0
+#   Transfer material    1    0
+#   Hire Janey (4 hr)    1    0
+#   Make top (Janey)     1    0
+#   Courier Night        1    0
+#   Transfer top         1    0
+#   Make bed (Doug)      0    1
+#   Delivery trip        0    1
+#   Ship store bed       0    1
+param tiny_label := 'TWO_LOC';
+set TIME := 'Day1' 'Day2';
+param opening_cash := 160;
+param decay := 0.02;
+param pickup_hours := 0;
+param dropoff_hours := 2;
+param default_location := 'Garage';
+param online_shared_trips := 0;
+param package_minutes := 0;
+param package_worker := '';
+param studio_drive_hours := 0;
+param studio_drive_worker := '';
+set CUSTOMERS :=
+  'Store';
+set NO_LATE := ;
+set DELIVERED :=
+  'Store';
+set SHARED_POOL :=
+  'Doug';
+set SMALL_BOX := ;
+param payment_offset :=
+  'Store' 1
+;
+set WORKERS :=
+  'Doug'
+  'Janey';
+param worker_unit :=
+  'Doug' 'hr'
+  'Janey' 'hr'
+;
+param worker_hours :=
+  'Doug' 'Day1' 0
+  'Doug' 'Day2' 3
+  'Janey' 'Day1' 4
+  'Janey' 'Day2' 0
+;
+param worker_pay :=
+  'Doug' 0
+  'Janey' 20
+;
+param worker_minimum :=
+  'Doug' 0
+  'Janey' 4
+;
+set WORKER_PLACE :=
+  'Janey';
+param worker_place :=
+  'Janey' 'Studio'
+;
+set ITEMS :=
+  'FleeceMaterial'
+  'SmallFrame';
+param supply_unit :=
+  'FleeceMaterial' 'ea'
+  'SmallFrame' 'ea'
+;
+param supply_location :=
+  'FleeceMaterial' 'Garage'
+  'SmallFrame' 'Garage'
+;
+param on_hand :=
+  'FleeceMaterial' 'Day1' 1
+  'SmallFrame' 'Day1' 1
+;
+set BOUGHT := ;
+param batch :=
+;
+param supply_price :=
+;
+param supply_minimum :=
+;
+param scrap_value :=
+;
+param shipping :=
+;
+set ORDERS :=
+  'Store' 'SmallFleeceBed'
+;
+param orders :=
+  'Store' 'SmallFleeceBed' 'Day1' 1
+;
+param sell_price :=
+  'Store' 'SmallFleeceBed' 200
+;
+set PACK :=
+;
+set BILL :=
+  'SmallFleeceTop' 'FleeceMaterial'
+  'SmallFleeceTop' 'Doug'
+  'SmallFleeceBed' 'SmallFleeceTop'
+  'SmallFleeceBed' 'SmallFrame'
+  'SmallFleeceBed' 'Doug'
+;
+param bill_amount :=
+  'SmallFleeceTop' 'FleeceMaterial' 1
+  'SmallFleeceTop' 'Doug' 60
+  'SmallFleeceBed' 'SmallFleeceTop' 1
+  'SmallFleeceBed' 'SmallFrame' 1
+  'SmallFleeceBed' 'Doug' 5
+;
+param bill_unit :=
+  'SmallFleeceTop' 'FleeceMaterial' 'ea'
+  'SmallFleeceTop' 'Doug' 'min'
+  'SmallFleeceBed' 'SmallFleeceTop' 'ea'
+  'SmallFleeceBed' 'SmallFrame' 'ea'
+  'SmallFleeceBed' 'Doug' 'min'
+;
+param bill_place :=
+  'SmallFleeceTop' 'Garage'
+  'SmallFleeceBed' 'Garage'
+;
+param bill_machine :=
+;
+set SUBS :=
+  'SmallFleeceTop' 'Doug' 'Janey'
+;
+param sub_amount :=
+  'SmallFleeceTop' 'Doug' 'Janey' 10
+;
+param sub_unit :=
+  'SmallFleeceTop' 'Doug' 'Janey' 'min'
+;
+param sub_penalty :=
+  'SmallFleeceTop' 'Doug' 'Janey' 0
+;
+param sub_mix :=
+  'SmallFleeceTop' 'Doug' 'Janey' 1
+;
+param sub_machine :=
+;
+set TRANSFERS :=
+  'MorningVan'
+  'NightVan';
+param origin :=
+  'MorningVan' 'Garage'
+  'NightVan' 'Studio'
+;
+param destination :=
+  'MorningVan' 'Studio'
+  'NightVan' 'Garage'
+;
+param transfer_cost :=
+  'MorningVan' 30
+  'NightVan' 50
+;
+param transfer_offset :=
+  'MorningVan' 0
+  'NightVan' 1
+;
+set HAUL :=
+  'MorningVan' 'FleeceMaterial'
+  'NightVan' 'SmallFleeceTop'
+;
+set RECIPES := ;
+param recipe_cost :=
+;
+param recipe_lead :=
+;
+param recipe_minimum :=
+;
+param recipe_pickup :=
+;
+param recipe_place :=
+;
+param recipe_alternate :=
+;
+param recipe_cap :=
+;
+set RECIPE_OUT :=
+;
+param recipe_amount :=
+;
+param recipe_unit :=
+;

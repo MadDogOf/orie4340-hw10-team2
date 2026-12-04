@@ -12,6 +12,7 @@ param package_minutes >= 0 default 0;                      # [S55]
 param package_worker symbolic default '';
 param studio_drive_hours >= 0 default 0;                   # 2.5 hours a ride; 0 leaves the drive out [S66]
 param studio_drive_worker symbolic default '';
+param tiny_label symbolic default '';                      # set by a tiny data file; blank on the week
 
 set CUSTOMERS;
 set NO_LATE within CUSTOMERS default {};                   # the dog show [S4]

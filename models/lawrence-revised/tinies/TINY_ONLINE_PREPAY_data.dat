@@ -1,0 +1,175 @@
+# TINY C (online) — Online prepayment can fund same-day procurement.
+#
+# Stresses: one wallet, payment offset 0, and whether a sale can finance its
+# own blank. Pair with TINY_STORE_CASH_LAG_data.py (same toy, store channel).
+#
+#                  Day1  Day2
+#   Online Coin       1     0   price $10, offset 0
+#   Blank on hand     0     0   buy $1, available same morning, needs pickup
+#   LargeBox on hand  1     0
+#   Doug (hr)        10    10   a 2-hour trip uses 2 of those hours
+#   Cash             $0
+#
+# Packaging: 5 Doug minutes + one large box. Trips available; no cash fee.
+#
+# Anticipated answer:
+#                     Day1 Day2
+#   Buy Blank            1    0
+#   Make Coin            1    0
+#   Pack Coin            1    0
+#   Ship (late/early)    1    0
+#   Revenue            $10
+#   Purchase             $1
+#   Ending cash (sett.)  $9
+#
+# Why: online Money lands offset 0 the morning of the drop, so it can pay the
+# $1 blank the same day. This is the permitted counterintuitive cash sequence.
+param tiny_label := 'PREPAY';
+set TIME := 'Day1' 'Day2';
+param opening_cash := 0;
+param decay := 0.02;
+param pickup_hours := 2;
+param dropoff_hours := 2;
+param default_location := 'Garage';
+param online_shared_trips := 1;
+param package_minutes := 5;
+param package_worker := 'Doug';
+param studio_drive_hours := 0;
+param studio_drive_worker := '';
+set CUSTOMERS :=
+  'online';
+set NO_LATE := ;
+set DELIVERED := ;
+set SHARED_POOL :=
+  'Doug';
+set SMALL_BOX := ;
+param payment_offset :=
+  'online' 0
+;
+set WORKERS :=
+  'Doug';
+param worker_unit :=
+  'Doug' 'hr'
+;
+param worker_hours :=
+  'Doug' 'Day1' 10
+  'Doug' 'Day2' 10
+;
+param worker_pay :=
+  'Doug' 0
+;
+param worker_minimum :=
+  'Doug' 0
+;
+set WORKER_PLACE := ;
+param worker_place :=
+;
+set ITEMS :=
+  'LargeBox';
+param supply_unit :=
+  'LargeBox' 'ea'
+;
+param supply_location :=
+  'LargeBox' 'Garage'
+;
+param on_hand :=
+  'LargeBox' 'Day1' 1
+;
+set BOUGHT :=
+  'LargeBox';
+param batch :=
+  'LargeBox' 1
+;
+param supply_price :=
+  'LargeBox' 75
+;
+param supply_minimum :=
+  'LargeBox' 0
+;
+param scrap_value :=
+;
+param shipping :=
+;
+set ORDERS :=
+  'online' 'Coin'
+;
+param orders :=
+  'online' 'Coin' 'Day1' 1
+;
+param sell_price :=
+  'online' 'Coin' 10
+;
+set PACK :=
+;
+set BILL :=
+  'Coin' 'Blank'
+  'Coin' 'Doug'
+;
+param bill_amount :=
+  'Coin' 'Blank' 1
+  'Coin' 'Doug' 1
+;
+param bill_unit :=
+  'Coin' 'Blank' 'ea'
+  'Coin' 'Doug' 'min'
+;
+param bill_place :=
+  'Coin' 'Garage'
+;
+param bill_machine :=
+;
+set SUBS :=
+;
+param sub_amount :=
+;
+param sub_unit :=
+;
+param sub_penalty :=
+;
+param sub_mix :=
+;
+param sub_machine :=
+;
+set TRANSFERS := ;
+param origin :=
+;
+param destination :=
+;
+param transfer_cost :=
+;
+param transfer_offset :=
+;
+set HAUL :=
+;
+set RECIPES :=
+  'Blank';
+param recipe_cost :=
+  'Blank' 1
+;
+param recipe_lead :=
+  'Blank' 0
+;
+param recipe_minimum :=
+  'Blank' 1
+;
+param recipe_pickup :=
+  'Blank' 1
+;
+param recipe_place :=
+  'Blank' 'Garage'
+;
+param recipe_alternate :=
+;
+param recipe_cap :=
+  'Blank' 'Day1' 1
+  'Blank' 'Day2' 1
+;
+set RECIPE_OUT :=
+  'Blank' 'Blank'
+;
+param recipe_amount :=
+  'Blank' 'Blank' 1
+;
+param recipe_unit :=
+  'Blank' 'Blank' 'ea'
+;

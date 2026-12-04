@@ -1,0 +1,178 @@
+# TINY B — The early drop cannot take a package made today.
+#
+# Toy product Coin: Blank → Coin (1 Doug minute). Packaging takes 5 minutes and
+# one large box. Online drops share the supplier-pickup and store-delivery trips.
+#
+#                  Day1   Day2
+#   Online Coin       0      2   price $10, offset 0
+#   Blank on hand     1      —   buy 1 Blank on Day 2 for $1 (that buy is the pickup)
+#   LargeBox on hand  2      0
+#   Doug (hr)         1      3   a 2-hour trip uses 2 of those hours
+#   Cash             $0
+#
+# Day 1 is 1 hour: make (1 min) and pack (5 min). Day 2 is 3 hours. The pickup
+# is 2 hours, so it fits; the drop-off is 4 hours, so it does not fit on either
+# day. There is no later shipment. The early shipment still needs a real pickup,
+# and a pickup still needs the Blank purchase.
+#
+# Correct:
+#   Day 1 make 1, pack 1, carry the packed coin.
+#   Day 2 buy the Blank, take the pickup, ship that one coin early.
+#   The second coin is not made. Early = 1, late = 0, ships = 1.
+#   CashOut $9. Objective $8.80.
+#
+# Without the overnight cap, Day 2 can pack the new coin and the morning pickup
+# can take both. Ships = 2, CashOut $19.
+param tiny_label := 'EARLY_LATE';
+set TIME := 'Day1' 'Day2';
+param opening_cash := 0;
+param decay := 0.02;
+param pickup_hours := 2;
+param dropoff_hours := 4;
+param default_location := 'Garage';
+param online_shared_trips := 1;
+param package_minutes := 5;
+param package_worker := 'Doug';
+param studio_drive_hours := 0;
+param studio_drive_worker := '';
+set CUSTOMERS :=
+  'online';
+set NO_LATE := ;
+set DELIVERED := ;
+set SHARED_POOL :=
+  'Doug';
+set SMALL_BOX := ;
+param payment_offset :=
+  'online' 0
+;
+set WORKERS :=
+  'Doug';
+param worker_unit :=
+  'Doug' 'hr'
+;
+param worker_hours :=
+  'Doug' 'Day1' 1
+  'Doug' 'Day2' 3
+;
+param worker_pay :=
+  'Doug' 0
+;
+param worker_minimum :=
+  'Doug' 0
+;
+set WORKER_PLACE := ;
+param worker_place :=
+;
+set ITEMS :=
+  'Blank'
+  'LargeBox';
+param supply_unit :=
+  'Blank' 'ea'
+  'LargeBox' 'ea'
+;
+param supply_location :=
+  'Blank' 'Garage'
+  'LargeBox' 'Garage'
+;
+param on_hand :=
+  'Blank' 'Day1' 1
+  'LargeBox' 'Day1' 2
+;
+set BOUGHT :=
+  'LargeBox';
+param batch :=
+  'LargeBox' 1
+;
+param supply_price :=
+  'LargeBox' 75
+;
+param supply_minimum :=
+  'LargeBox' 0
+;
+param scrap_value :=
+;
+param shipping :=
+;
+set ORDERS :=
+  'online' 'Coin'
+;
+param orders :=
+  'online' 'Coin' 'Day2' 2
+;
+param sell_price :=
+  'online' 'Coin' 10
+;
+set PACK :=
+;
+set BILL :=
+  'Coin' 'Blank'
+  'Coin' 'Doug'
+;
+param bill_amount :=
+  'Coin' 'Blank' 1
+  'Coin' 'Doug' 1
+;
+param bill_unit :=
+  'Coin' 'Blank' 'ea'
+  'Coin' 'Doug' 'min'
+;
+param bill_place :=
+  'Coin' 'Garage'
+;
+param bill_machine :=
+;
+set SUBS :=
+;
+param sub_amount :=
+;
+param sub_unit :=
+;
+param sub_penalty :=
+;
+param sub_mix :=
+;
+param sub_machine :=
+;
+set TRANSFERS := ;
+param origin :=
+;
+param destination :=
+;
+param transfer_cost :=
+;
+param transfer_offset :=
+;
+set HAUL :=
+;
+set RECIPES :=
+  'Blank';
+param recipe_cost :=
+  'Blank' 1
+;
+param recipe_lead :=
+  'Blank' 0
+;
+param recipe_minimum :=
+  'Blank' 1
+;
+param recipe_pickup :=
+  'Blank' 1
+;
+param recipe_place :=
+  'Blank' 'Garage'
+;
+param recipe_alternate :=
+;
+param recipe_cap :=
+  'Blank' 'Day1' 0
+  'Blank' 'Day2' 1
+;
+set RECIPE_OUT :=
+  'Blank' 'Blank'
+;
+param recipe_amount :=
+  'Blank' 'Blank' 1
+;
+param recipe_unit :=
+  'Blank' 'Blank' 'ea'
+;

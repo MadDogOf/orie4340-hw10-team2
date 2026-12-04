@@ -1,0 +1,206 @@
+# TINY E — Studio bundle leftovers ride the night van.
+#
+# A bundle of 2 fleece and 2 casing is delivered only to the studio. Janey can
+# sew one top on Day 1. Doug has no minutes that day. On Day 2 he serges the
+# second top from the returned leftovers, assembles both beds, and delivers.
+#
+#                  Day1  Day2
+#   Store beds        0     2   $200 each, paid the next morning
+#   Studio bundle     1     0   2 fleece + 2 casing, $100, no pickup
+#   Frames at garage  2     0
+#   Doug (hr)         0     4   one serge (1 hr) + two assemblies + a 2-hour drop-off
+#   Janey (hr)        1     0   one top takes 1 hour, so not both
+#   Cash            $150       bundle $100 + night van $50
+#
+# No garage receipt, no loose fabric, and no morning van. Either would leave
+# the spare yards at the garage and the night van would carry only the top.
+#
+# Correct:
+#   Day 1 buy the bundle, Janey sews 1, night van returns the top and 1 fleece and 1 casing.
+#   Day 2 Doug serges 1, assembles 2, delivers 2.
+#   CashOut $400. Objective $392 (Day 2 decay on the $400).
+#
+# Without fleece and casing on the night van, the second bed is impossible.
+param tiny_label := 'BUNDLE';
+set TIME := 'Day1' 'Day2';
+param opening_cash := 150;
+param decay := 0.02;
+param pickup_hours := 2;
+param dropoff_hours := 2;
+param default_location := 'Garage';
+param online_shared_trips := 0;
+param package_minutes := 0;
+param package_worker := '';
+param studio_drive_hours := 0;
+param studio_drive_worker := '';
+set CUSTOMERS :=
+  'Store';
+set NO_LATE := ;
+set DELIVERED :=
+  'Store';
+set SHARED_POOL :=
+  'Doug';
+set SMALL_BOX := ;
+param payment_offset :=
+  'Store' 1
+;
+set WORKERS :=
+  'Doug'
+  'Janey';
+param worker_unit :=
+  'Doug' 'hr'
+  'Janey' 'hr'
+;
+param worker_hours :=
+  'Doug' 'Day1' 0
+  'Doug' 'Day2' 4
+  'Janey' 'Day1' 1
+  'Janey' 'Day2' 0
+;
+param worker_pay :=
+  'Doug' 0
+  'Janey' 0
+;
+param worker_minimum :=
+  'Doug' 0
+  'Janey' 0
+;
+set WORKER_PLACE :=
+  'Janey';
+param worker_place :=
+  'Janey' 'Studio'
+;
+set ITEMS :=
+  'SmallFrame';
+param supply_unit :=
+  'SmallFrame' 'ea'
+;
+param supply_location :=
+  'SmallFrame' 'Garage'
+;
+param on_hand :=
+  'SmallFrame' 'Day1' 2
+;
+set BOUGHT := ;
+param batch :=
+;
+param supply_price :=
+;
+param supply_minimum :=
+;
+param scrap_value :=
+;
+param shipping :=
+;
+set ORDERS :=
+  'Store' 'SmallFleeceBed'
+;
+param orders :=
+  'Store' 'SmallFleeceBed' 'Day2' 2
+;
+param sell_price :=
+  'Store' 'SmallFleeceBed' 200
+;
+set PACK :=
+;
+set BILL :=
+  'SmallFleeceTop' 'Fleece'
+  'SmallFleeceTop' 'Casing'
+  'SmallFleeceTop' 'Doug'
+  'SmallFleeceBed' 'SmallFleeceTop'
+  'SmallFleeceBed' 'SmallFrame'
+  'SmallFleeceBed' 'Doug'
+;
+param bill_amount :=
+  'SmallFleeceTop' 'Fleece' 1
+  'SmallFleeceTop' 'Casing' 1
+  'SmallFleeceTop' 'Doug' 60
+  'SmallFleeceBed' 'SmallFleeceTop' 1
+  'SmallFleeceBed' 'SmallFrame' 1
+  'SmallFleeceBed' 'Doug' 5
+;
+param bill_unit :=
+  'SmallFleeceTop' 'Fleece' 'ea'
+  'SmallFleeceTop' 'Casing' 'ea'
+  'SmallFleeceTop' 'Doug' 'min'
+  'SmallFleeceBed' 'SmallFleeceTop' 'ea'
+  'SmallFleeceBed' 'SmallFrame' 'ea'
+  'SmallFleeceBed' 'Doug' 'min'
+;
+param bill_place :=
+  'SmallFleeceTop' 'Garage'
+  'SmallFleeceBed' 'Garage'
+;
+param bill_machine :=
+;
+set SUBS :=
+  'SmallFleeceTop' 'Doug' 'Janey'
+;
+param sub_amount :=
+  'SmallFleeceTop' 'Doug' 'Janey' 60
+;
+param sub_unit :=
+  'SmallFleeceTop' 'Doug' 'Janey' 'min'
+;
+param sub_penalty :=
+  'SmallFleeceTop' 'Doug' 'Janey' 0
+;
+param sub_mix :=
+  'SmallFleeceTop' 'Doug' 'Janey' 0
+;
+param sub_machine :=
+;
+set TRANSFERS :=
+  'NightVan';
+param origin :=
+  'NightVan' 'Studio'
+;
+param destination :=
+  'NightVan' 'Garage'
+;
+param transfer_cost :=
+  'NightVan' 50
+;
+param transfer_offset :=
+  'NightVan' 1
+;
+set HAUL :=
+  'NightVan' 'SmallFleeceTop'
+  'NightVan' 'Fleece'
+  'NightVan' 'Casing'
+;
+set RECIPES :=
+  'FabricBundleStudio';
+param recipe_cost :=
+  'FabricBundleStudio' 100
+;
+param recipe_lead :=
+  'FabricBundleStudio' 0
+;
+param recipe_minimum :=
+  'FabricBundleStudio' 1
+;
+param recipe_pickup :=
+  'FabricBundleStudio' 0
+;
+param recipe_place :=
+  'FabricBundleStudio' 'Studio'
+;
+param recipe_alternate :=
+;
+param recipe_cap :=
+  'FabricBundleStudio' 'Day1' 1
+  'FabricBundleStudio' 'Day2' 0
+;
+set RECIPE_OUT :=
+  'FabricBundleStudio' 'Fleece'
+  'FabricBundleStudio' 'Casing'
+;
+param recipe_amount :=
+  'FabricBundleStudio' 'Fleece' 2
+  'FabricBundleStudio' 'Casing' 2
+;
+param recipe_unit :=
+  'FabricBundleStudio' 'Fleece' 'ea'
+  'FabricBundleStudio' 'Casing' 'ea'
+;

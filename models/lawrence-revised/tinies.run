@@ -1,0 +1,12 @@
+# Build each tiny from its business tables, solve it, and print the plan.
+# solve_tiny.run prints the status, the decayed objective, and every positive
+# quantity by morning, including settlement. The label comes from the data file.
+option solver gurobi;
+option gurobi_options 'timelim=60 mipgap=0 mipgapabs=0.01 outlev=0';
+
+reset; model business.mod; data tinies/TINY_BUNDLE_RETURN_data.dat; include load.run; include solve_tiny.run;
+reset; model business.mod; data tinies/TINY_ONLINE_EARLY_LATE_data.dat; include load.run; include solve_tiny.run;
+reset; model business.mod; data tinies/TINY_ONLINE_PREPAY_data.dat; include load.run; include solve_tiny.run;
+reset; model business.mod; data tinies/TINY_QUILT_PREPAY_data.dat; include load.run; include solve_tiny.run;
+reset; model business.mod; data tinies/TINY_STORE_CASH_LAG_data.dat; include load.run; include solve_tiny.run;
+reset; model business.mod; data tinies/TINY_TWO_LOC_DELAY_data.dat; include load.run; include solve_tiny.run;

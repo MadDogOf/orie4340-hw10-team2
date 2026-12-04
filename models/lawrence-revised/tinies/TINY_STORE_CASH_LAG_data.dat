@@ -1,0 +1,165 @@
+# TINY C (store) — Store revenue cannot fund same-day procurement.
+#
+# Same toy as TINY_ONLINE_PREPAY_data.py; only the channel and packaging change.
+# Store payment offset is 1, so Day 1's check arrives Day 2 morning.
+#
+#                  Day1  Day2
+#   Store Coin        1     0   price $10, offset 1, late allowed
+#   Blank on hand     0     0   buy $1
+#   Doug (hr)        10    10
+#   Cash             $0
+#
+# No packaging. Labor/trips are available; transportation has no cash fee.
+#
+# Anticipated answer:
+#                     Day1 Day2
+#   Buy Blank            0    0
+#   Make Coin            0    0
+#   Ship                 0    0
+#   Revenue             $0
+#   Ending cash          $0
+#
+# Why: with no opening cash and no blank on hand, the store sale cannot pay for
+# its own blank the morning it would ship. Everything stays zero.
+param tiny_label := 'STORE_LAG';
+set TIME := 'Day1' 'Day2';
+param opening_cash := 0;
+param decay := 0.02;
+param pickup_hours := 2;
+param dropoff_hours := 2;
+param default_location := 'Garage';
+param online_shared_trips := 0;
+param package_minutes := 0;
+param package_worker := '';
+param studio_drive_hours := 0;
+param studio_drive_worker := '';
+set CUSTOMERS :=
+  'Store';
+set NO_LATE := ;
+set DELIVERED :=
+  'Store';
+set SHARED_POOL :=
+  'Doug';
+set SMALL_BOX := ;
+param payment_offset :=
+  'Store' 1
+;
+set WORKERS :=
+  'Doug';
+param worker_unit :=
+  'Doug' 'hr'
+;
+param worker_hours :=
+  'Doug' 'Day1' 10
+  'Doug' 'Day2' 10
+;
+param worker_pay :=
+  'Doug' 0
+;
+param worker_minimum :=
+  'Doug' 0
+;
+set WORKER_PLACE := ;
+param worker_place :=
+;
+set ITEMS := ;
+param supply_unit :=
+;
+param supply_location :=
+;
+param on_hand :=
+;
+set BOUGHT := ;
+param batch :=
+;
+param supply_price :=
+;
+param supply_minimum :=
+;
+param scrap_value :=
+;
+param shipping :=
+;
+set ORDERS :=
+  'Store' 'Coin'
+;
+param orders :=
+  'Store' 'Coin' 'Day1' 1
+;
+param sell_price :=
+  'Store' 'Coin' 10
+;
+set PACK :=
+;
+set BILL :=
+  'Coin' 'Blank'
+  'Coin' 'Doug'
+;
+param bill_amount :=
+  'Coin' 'Blank' 1
+  'Coin' 'Doug' 1
+;
+param bill_unit :=
+  'Coin' 'Blank' 'ea'
+  'Coin' 'Doug' 'min'
+;
+param bill_place :=
+  'Coin' 'Garage'
+;
+param bill_machine :=
+;
+set SUBS :=
+;
+param sub_amount :=
+;
+param sub_unit :=
+;
+param sub_penalty :=
+;
+param sub_mix :=
+;
+param sub_machine :=
+;
+set TRANSFERS := ;
+param origin :=
+;
+param destination :=
+;
+param transfer_cost :=
+;
+param transfer_offset :=
+;
+set HAUL :=
+;
+set RECIPES :=
+  'Blank';
+param recipe_cost :=
+  'Blank' 1
+;
+param recipe_lead :=
+  'Blank' 0
+;
+param recipe_minimum :=
+  'Blank' 1
+;
+param recipe_pickup :=
+  'Blank' 1
+;
+param recipe_place :=
+  'Blank' 'Garage'
+;
+param recipe_alternate :=
+;
+param recipe_cap :=
+  'Blank' 'Day1' 1
+  'Blank' 'Day2' 1
+;
+set RECIPE_OUT :=
+  'Blank' 'Blank'
+;
+param recipe_amount :=
+  'Blank' 'Blank' 1
+;
+param recipe_unit :=
+  'Blank' 'Blank' 'ea'
+;

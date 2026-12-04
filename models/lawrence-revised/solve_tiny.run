@@ -1,0 +1,9 @@
+# Solve the tiny whose tables are already loaded, and print its plan.
+model HW10.mod;
+let {(t, o) in ACTIVE: o not in INTEGER_OPS} Execute[t, o].relax := 1;
+solve;
+printf '\n%s\t%s\t%.12g\n', tiny_label, solve_result, Value;
+for {t in HORIZON: card {(t, o) in ACTIVE: Execute[t, o] > 0.5} > 0} {
+    printf '  %s\n', t;
+    printf {(t, o) in ACTIVE: Execute[t, o] > 0.5} '    %-48s %8.4g\n', o, Execute[t, o];
+}

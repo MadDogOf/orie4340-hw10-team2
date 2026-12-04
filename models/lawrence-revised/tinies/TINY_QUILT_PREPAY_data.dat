@@ -1,0 +1,157 @@
+# TINY D — Two-day quilted-top prepayment.
+#
+# Stresses: purchase lead 2, minimum order 3, maximum 5 per size/day, and
+# dog-show Receivable (not same-week Money).
+#
+# Standalone quilt tops: pay on Day 1, receive Day 3 at the garage, sell at
+# the show. No assembly. No pickup.
+#
+#                  Day1  Day2  Day3
+#   Small quilt top   —     —     —   buy $15, lead 2, min 3 / max 5
+#   dog show demand   0     0     3   price $30, Receivable → settlement
+#   Cash            $75
+#
+# Only a Day 1 payment can arrive by Day 3 on this horizon. Day 2 / Day 3
+# buys would land after the last operating day and are not offered.
+#
+# Anticipated answer (revenue $90, quilt spend $45, profit $45):
+#                     Day1 Day2 Day3
+#   Pay / Acquire        3    0    0
+#   Receive tops         —    —    3
+#   Sell at dog show     0    0    3
+#
+# Cash: $75 → pay $45 Day 1 → $30 through Day 3 → settlement collects $90
+# Receivable → CashOut $120. Report cash in hand as CashOut minus the
+# CollectReceivable ($120 − $90 = $30) if following the HW9 cash-in-hand rule;
+# earned revenue is still $90.
+#
+# Gold assertions: Acquire Day1 = 3; Ship dog show only on Day 3 for 3 units.
+param tiny_label := 'QUILT';
+set TIME := 'Day1' 'Day2' 'Day3';
+param opening_cash := 75;
+param decay := 0.02;
+param pickup_hours := 0;
+param dropoff_hours := 0;
+param default_location := 'Garage';
+param online_shared_trips := 0;
+param package_minutes := 0;
+param package_worker := '';
+param studio_drive_hours := 0;
+param studio_drive_worker := '';
+set CUSTOMERS :=
+  'dog show';
+set NO_LATE :=
+  'dog show';
+set DELIVERED := ;
+set SHARED_POOL := ;
+set SMALL_BOX := ;
+param payment_offset :=
+  'dog show' 2
+;
+set WORKERS := ;
+param worker_unit :=
+;
+param worker_hours :=
+;
+param worker_pay :=
+;
+param worker_minimum :=
+;
+set WORKER_PLACE := ;
+param worker_place :=
+;
+set ITEMS := ;
+param supply_unit :=
+;
+param supply_location :=
+;
+param on_hand :=
+;
+set BOUGHT := ;
+param batch :=
+;
+param supply_price :=
+;
+param supply_minimum :=
+;
+param scrap_value :=
+;
+param shipping :=
+;
+set ORDERS :=
+  'dog show' 'SmallQuiltTop'
+;
+param orders :=
+  'dog show' 'SmallQuiltTop' 'Day3' 3
+;
+param sell_price :=
+  'dog show' 'SmallQuiltTop' 30
+;
+set PACK :=
+;
+set BILL :=
+;
+param bill_amount :=
+;
+param bill_unit :=
+;
+param bill_place :=
+;
+param bill_machine :=
+;
+set SUBS :=
+;
+param sub_amount :=
+;
+param sub_unit :=
+;
+param sub_penalty :=
+;
+param sub_mix :=
+;
+param sub_machine :=
+;
+set TRANSFERS := ;
+param origin :=
+;
+param destination :=
+;
+param transfer_cost :=
+;
+param transfer_offset :=
+;
+set HAUL :=
+;
+set RECIPES :=
+  'SmallQuiltTop';
+param recipe_cost :=
+  'SmallQuiltTop' 15
+;
+param recipe_lead :=
+  'SmallQuiltTop' 2
+;
+param recipe_minimum :=
+  'SmallQuiltTop' 3
+;
+param recipe_pickup :=
+  'SmallQuiltTop' 0
+;
+param recipe_place :=
+  'SmallQuiltTop' 'Garage'
+;
+param recipe_alternate :=
+;
+param recipe_cap :=
+  'SmallQuiltTop' 'Day1' 5
+  'SmallQuiltTop' 'Day2' 5
+  'SmallQuiltTop' 'Day3' 5
+;
+set RECIPE_OUT :=
+  'SmallQuiltTop' 'SmallQuiltTop'
+;
+param recipe_amount :=
+  'SmallQuiltTop' 'SmallQuiltTop' 1
+;
+param recipe_unit :=
+  'SmallQuiltTop' 'SmallQuiltTop' 'ea'
+;

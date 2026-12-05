@@ -12,7 +12,6 @@
 # Settlement is the morning after the last working day. Cash that lands then cannot be spent.
 
 param settlement symbolic := 'Settlement';
-param make_penalty := 0.5;
 param stock_penalty := 0.25;
 param scrap_penalty := 0.5;
 param indicator_cap := 1000000;
@@ -317,7 +316,7 @@ for {name in ORDER_NAME: sum {t in TIME: buy_cap[name, t] > 0} 1 > 0} {
 
 # One make at the bill's place. Janey sewing the same top is a second make, at the studio.
 # The machine minutes equal her minutes or Doug's. A bundle has no assembly minutes
-# because its bill has none. The penalty output is steering, not cash. [S23, S25, S26, S30]
+# because its bill has none. Making itself is not charged. [S23, S25, S26, S30]
 for {product in PRODS} {
     let worker := '';
     let minutes := 0;
@@ -341,11 +340,6 @@ for {product in PRODS} {
     let base_of[stock] := if match(product, '::') > 0 then product else product;
     let PROD := PROD union {(opname, stock)};
     let prod_qty[opname, stock] := 1;
-    if match(product, 'Packed::') != 1 then {
-        let PROD := PROD union {(opname, 'Penalty')};
-        let prod_qty[opname, 'Penalty'] := make_penalty;
-        let RES := RES union {'Penalty'};
-    }
     for {(product, uses) in FINAL_USE: uses not in CAPACITY} {
         let local := if place == '' || uses in CAPACITY then uses
             else if match(uses, '::') > 0 then place & '::' & substr(uses, match(uses, '::') + 2)
@@ -381,8 +375,6 @@ for {product in PRODS} {
         let RES := RES union {sub_stock};
         let PROD := PROD union {(sub_op, sub_stock)};
         let prod_qty[sub_op, sub_stock] := 1;
-        let PROD := PROD union {(sub_op, 'Penalty')};
-        let prod_qty[sub_op, 'Penalty'] := make_penalty;
         for {(product, uses) in FINAL_USE: uses not in CAPACITY} {
             let local := if sub_place == '' then uses
                 else if match(uses, '::') > 0 then sub_place & '::' & substr(uses, match(uses, '::') + 2)

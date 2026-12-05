@@ -15,8 +15,8 @@ set NZ;  let NZ := {j in 1.._snvars: abs(_svar[j]) > 1e-9};
 param j1;  let j1 := min {j in NZ} j;            # the JSON entry with no comma before it
 printf "# HW10_start.run - last solution of HW10.mod, read back by HW10.run\n" > HW10_start.run;
 printf {j in NZ} "let %s := %.10g;\n", _svarname[j], _svar[j] > HW10_start.run;
-printf '{\n  "profit": %.2f,\n  "solve_result": "%s",\n  "values": {\n', Profit, solve_result
-  > HW10_solution.json;
+printf '{\n  "profit": %.2f,\n  "objective": %.2f,\n  "tiebreak": %.2f,\n  "solve_result": "%s",\n  "values": {\n',
+  Profit, Value, TieBreak, solve_result > HW10_solution.json;
 printf {j in NZ} '%s    "%s": %.10g\n', if j = j1 then " " else ",", _svarname[j], _svar[j]
   > HW10_solution.json;
 printf '  }\n}\n' > HW10_solution.json;
@@ -26,8 +26,15 @@ param R symbolic := 'HW10_results.txt';
 param packed {T};  let {t in T} packed[t] := packmins * sum {(j,bx) in FIT} pack[j,bx,t];   # let: AMPL
 param driven {T};  let {t in T} driven[t] := sum {g in TRIP} tripmins[g] * go[g,t];        # bars vars in :=
 printf "Doug's plan for %d-%d December 2025 (HW10.mod, %s)\n", first(T), last(T), $solver > (R);
-printf "solve: %s, %.0f s, best bound %.2f\n\n", solve_result, _solve_elapsed_time, Profit.bestbound > (R);
-printf "Profit     %10.2f\nRevenue    %10.2f\n", Profit, sum {k in CHAN, t in T} Revenue[k,t] > (R);
+printf "solve: %s, %.0f s, bound on the steered objective %.2f\n\n",
+  solve_result, _solve_elapsed_time, Value.bestbound > (R);
+printf "Profit     %10.2f\n", Profit > (R);                       # sheet profit, the tie-break is not in it
+printf "Tie-break  %10.2f\n", TieBreak > (R);
+printf "  steering %10.2f\n", SteerPen > (R);
+printf "  stock    %10.2f\n", (alpha / account_unit) * StockPen > (R);
+printf "  scrap    %10.2f\n", (alpha / account_unit) * ScrapPen > (R);
+printf "Objective  %10.2f\n", Value > (R);
+printf "Revenue    %10.2f\n", sum {k in CHAN, t in T} Revenue[k,t] > (R);
 printf {k in CHAN} "  %-8s %10.2f\n", k, sum {t in T} Revenue[k,t] > (R);
 printf "Cost       %10.2f\n", sum {t in T} CashOut[t] > (R);
 printf "  bought   %10.2f\n", sum {(q,l) in BUYAT, t in T} p[q] * z[q,l,t] > (R);

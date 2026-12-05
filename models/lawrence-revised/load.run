@@ -280,7 +280,7 @@ set GAP_PAIRS dimen 4 := {(a, b) in PRICE_ROWS, (c, d) in PRICE_ROWS:
     sell_price[a, b] >= sell_price[c, d] + 1};
 param alpha_value :=
     if card(GAP_PAIRS) = 0 then 0
-    else 0.05 * min {(a, b, c, d) in GAP_PAIRS} (sell_price[a, b] - sell_price[c, d]);
+    else tie_share * min {(a, b, c, d) in GAP_PAIRS} (sell_price[a, b] - sell_price[c, d]);
 
 # One operation: record its recipe. kind is integer (1), binary (2), or continuous (0).
 param op_kind {OPS} default 0;
@@ -408,9 +408,9 @@ for {product in PRODS} {
 
 # One 2-hour pickup and one 2-hour delivery, both on Doug's hours, and only he drives them.
 # The pickup is before the morning van. A picked-up purchase needs the pickup, and the
-# pickup does not run unless one of those purchases runs. A morning online box also needs
-# that pickup, so the box alone does not send the truck out. A store ship or a late
-# online box needs the delivery, and either one is enough. [S17, S18, S19, S20, S21, S63]
+# pickup does not run unless one of those purchases or a morning online box runs. A morning
+# online box also needs that pickup, and the box alone may send the truck out. A store ship
+# or a late online box needs the delivery, and either one is enough. [S17, S18, S19, S20, S21, S63]
 if card(SHARED_POOL) > 0 then {
     let RES := RES union {'PickupTripSlot', 'DeliveryTripSlot'};
     let OPS := OPS union {'PickupTrip'};
@@ -652,7 +652,8 @@ for {(c, item) in ORDERS} {
             let prod_qty[late, pay_res] := sell_price[c, item];
             let prod_lag[late, pay_res] := pay_lag;
             let TRIG := TRIG union {(morning, 'PickupTrip'), (late, 'DeliveryTrip')};
-            let GRP := GRP union {('DeliveryTrip', late)};
+            # A morning box alone may send the pickup out, as a late box sends the delivery. [S63]
+            let GRP := GRP union {('PickupTrip', morning), ('DeliveryTrip', late)};
             let PRI := PRI union {(carried, stock)};
             if card({(item, part) in PACK}) = 0 then {
                 let part_stock := default_location & '::' & item;

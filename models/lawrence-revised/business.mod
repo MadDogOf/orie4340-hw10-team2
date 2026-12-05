@@ -4,6 +4,7 @@
 set TIME ordered;                                          # the six dates, Wednesday through Monday [S1, S2]
 param opening_cash >= 0;                                   # [S6]
 param decay >= 0, < 1;                                     # steering only, not cash
+param tie_share >= 0 default 0.05;                         # tie-break per unit made, as a share of the smallest price gap [S82]
 param pickup_hours >= 0;                                   # [S18]
 param dropoff_hours >= 0;                                  # [S18]
 param default_location symbolic;                           # the garage [S62]

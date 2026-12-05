@@ -1,6 +1,7 @@
 set TIME := 'Wed 3 Dec' 'Thu 4 Dec' 'Fri 5 Dec' 'Sat 6 Dec' 'Sun 7 Dec' 'Mon 8 Dec';
 param opening_cash := 400;
-param decay := 0.02;
+param decay := 0;                 # no steering: the objective is the S82 cash [S82]
+param tie_share := 0.000003;      # $0.000003 a unit made; at most $0.373 on this week's data; re-derive if the data changes [S82]
 param pickup_hours := 2;
 param dropoff_hours := 2;
 param default_location := 'Garage';

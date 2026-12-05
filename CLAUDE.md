@@ -65,3 +65,8 @@ whenever they push.
   feasible in our model at $7,710: same revenue, purchases and Janey hours; his steering objective sends Janey in on
   Wednesday and two more courier returns ($260 vs $160). `HW10.run` warm-starts from `HW10_start.run` and also saves
   `HW10_solution.json`. What changed and why: `models/arka-hw10/adjustments.md`.
+- 2026-12-05 17:10 Arka (branch `arka/ops-fixes`, for Lawrence to merge): three fixes to `models/lawrence-revised/`
+  (see its `CHANGES.md`): objective is S82 profit (decay 0, tie-break at most $0.373); AlreadyHere and MorningCargo
+  sum every morning use of a resource (S65); a morning online box alone may send the pickup (S63). Solves to $7,809,
+  bound $7,816, same money as `models/arka-hw10/`; 0 violations in our checker and the blind model; our plan is
+  feasible in it. His $7,710 was a time-limit stop, not the steering. Two new tinies (F, G) catch the two row bugs.

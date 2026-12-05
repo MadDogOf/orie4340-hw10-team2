@@ -2,7 +2,7 @@
 # The JSON defaults to results/HW10.sol.json. Override it with WARM=path ampl HW10_warm.run.
 reset;
 option solver gurobi;
-option gurobi_options 'timelim=180 mipstart=1 mipgap=0.001 mipgapabs=0.49 threads=4 outlev=1 bestbound=1';
+option gurobi_options 'timelim=900 mipstart=1 mipgap=0 mipgapabs=0 threads=4 outlev=1 bestbound=1';   # gap 0: a stop before timelim is a proven optimum [S82]
 suffix bestbound OUT;
 model business.mod;
 data HW10.dat;

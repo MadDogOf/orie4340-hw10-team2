@@ -1,0 +1,81 @@
+# TINY G — An online box alone sends the pickup out. [S63]
+#
+# One toy Coin is finished and on hand, and so is one large box. The only thing
+# Doug could buy is another large box at $12, which is more than the coin sells
+# for. Nothing else needs the pickup.
+#
+#                  Day1
+#   Online Coin       1   price $10, offset 0
+#   Coin on hand      1
+#   LargeBox on hand  1   buy more at $12 each (that buy is the pickup)
+#   Doug (hr)         3   the pickup is 2 hours, packing is 5 minutes
+#   Cash             $5
+#
+# The drop-off is 4 hours, so it does not fit and there is no late box.
+# S63: an online box may be dropped on the pickup, so the box may send the truck.
+#
+# Correct:
+#   Day 1 pack the coin with the old box, take the pickup for the box alone, ship it early.
+#   Nothing is bought.
+#   CashOut $15. S82 profit $10.
+#
+# If the pickup runs only with a picked-up purchase, the coin needs the $12 box
+# bought just to send the truck. That loses $2, so nothing ships.
+# CashOut $5, profit $0.
+param tiny_label := 'BOX_PICKUP';
+set TIME := 'Day1';
+param opening_cash := 5;
+param decay := 0.02;
+param pickup_hours := 2;
+param dropoff_hours := 4;
+param default_location := 'Garage';
+param online_shared_trips := 1;
+param package_minutes := 5;
+param package_worker := 'Doug';
+set CUSTOMERS :=
+  'online';
+set SHARED_POOL :=
+  'Doug';
+param payment_offset :=
+  'online' 0
+;
+set WORKERS :=
+  'Doug';
+param worker_unit :=
+  'Doug' 'hr'
+;
+param worker_hours :=
+  'Doug' 'Day1' 3
+;
+set ITEMS :=
+  'Coin'
+  'LargeBox';
+param supply_unit :=
+  'Coin' 'ea'
+  'LargeBox' 'ea'
+;
+param supply_location :=
+  'Coin' 'Garage'
+  'LargeBox' 'Garage'
+;
+param on_hand :=
+  'Coin' 'Day1' 1
+  'LargeBox' 'Day1' 1
+;
+set BOUGHT :=
+  'LargeBox';
+param batch :=
+  'LargeBox' 1
+;
+param supply_price :=
+  'LargeBox' 12
+;
+set ORDERS :=
+  'online' 'Coin'
+;
+param orders :=
+  'online' 'Coin' 'Day1' 1
+;
+param sell_price :=
+  'online' 'Coin' 10
+;

@@ -12,17 +12,17 @@
 #
 # Day 1 is 1 hour: make (1 min) and pack (5 min). Day 2 is 3 hours. The pickup
 # is 2 hours, so it fits; the drop-off is 4 hours, so it does not fit on either
-# day. There is no later shipment. The early shipment still needs a real pickup,
-# and a pickup still needs the Blank purchase.
+# day. There is no later shipment. The early shipment still needs a real pickup.
+# The box alone may send the pickup out, so the Blank is not bought. [S63]
 #
 # Correct:
 #   Day 1 make 1, pack 1, carry the packed coin.
-#   Day 2 buy the Blank, take the pickup, ship that one coin early.
+#   Day 2 take the pickup for the box alone, ship that one coin early.
 #   The second coin is not made. Early = 1, late = 0, ships = 1.
-#   CashOut $9. Objective $8.80.
+#   CashOut $10. Objective $9.80. (Before the S63 fix: buy the $1 Blank, CashOut $9.)
 #
-# Without the overnight cap, Day 2 can pack the new coin and the morning pickup
-# can take both. Ships = 2, CashOut $19.
+# Without the overnight cap, Day 2 can buy the Blank, pack a new coin, and the
+# morning pickup can take both. Ships = 2, CashOut $19.
 param tiny_label := 'EARLY_LATE';
 set TIME := 'Day1' 'Day2';
 param opening_cash := 0;

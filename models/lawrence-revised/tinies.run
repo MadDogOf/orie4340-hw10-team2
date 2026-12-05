@@ -10,3 +10,6 @@ reset; model business.mod; data tinies/TINY_ONLINE_PREPAY_data.dat; include load
 reset; model business.mod; data tinies/TINY_QUILT_PREPAY_data.dat; include load.run; include solve_tiny.run;
 reset; model business.mod; data tinies/TINY_STORE_CASH_LAG_data.dat; include load.run; include solve_tiny.run;
 reset; model business.mod; data tinies/TINY_TWO_LOC_DELAY_data.dat; include load.run; include solve_tiny.run;
+# Two more, one for each fix to the morning rows and the pickup. [S10, S63, S65]
+reset; model business.mod; data tinies/TINY_MORNING_SHARE_data.dat; include load.run; include solve_tiny.run;
+reset; model business.mod; data tinies/TINY_BOX_SENDS_PICKUP_data.dat; include load.run; include solve_tiny.run;

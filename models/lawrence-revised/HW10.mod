@@ -14,7 +14,7 @@ var Execute {(t, o) in ACTIVE} integer >= 0, <= op_max[t, o];
 var Used {(t, o) in ACTIVE: op_min[o] > 1} binary;
 var ObjectivePenalty >= 0;
 
-# Cash at settlement, minus the steering tie-break. Reported profit is the cash. [S6, S7, S82]
+# Cash at settlement, minus the tie-break (decay is 0, so only the penalty account). Reported profit is the cash. [S6, S7, S82]
 maximize Value:
     Execute[last(HORIZON), cashout_op] - ObjectivePenalty;
 
@@ -39,24 +39,27 @@ subject to NeedsTrigger {(t, o) in ACTIVE: card {g in OPERATIONS: (o, g) in ACTI
     <= big_m[t, o]
        * sum {g in OPERATIONS: (o, g) in ACTIVATION and (t, g) in ACTIVE} Execute[t, g];
 
-# A courier trip or a drive cannot run with nothing on it. The pickup cannot run
-# unless a picked-up purchase runs. [S58, S61]
+# A courier trip or a drive cannot run with nothing on it. The pickup needs a picked-up
+# purchase or a morning online box; the box alone may send the truck. [S58, S61, S63]
 subject to NoEmptyTrigger {(t, g) in ACTIVE:
         card {m in OPERATIONS: (g, m) in ACT_GROUP and (t, m) in ACTIVE} > 0}:
     Execute[t, g]
     <= sum {m in OPERATIONS: (g, m) in ACT_GROUP and (t, m) in ACTIVE} Execute[t, m];
 
 # Morning return, and a box packed for the morning van: only goods from an earlier morning.
-# A same-day make does not count. [S10, S65, S79]
-subject to AlreadyHere {(t, o) in ACTIVE, (o, r) in PRIOR}:
-    (if (o, r) in BOR then usage[o, r] else 1) * Execute[t, o]
+# A same-day make does not count. One row per resource and morning adds up every morning
+# load, so two boxes cannot both count the same frame or box. [S10, S65, S79]
+subject to AlreadyHere {r in RESOURCE, t in HORIZON: exists {(t, o) in ACTIVE} (o, r) in PRIOR}:
+    sum {(t, o) in ACTIVE: (o, r) in PRIOR} (if (o, r) in BOR then usage[o, r] else 1) * Execute[t, o]
     <= supply[r, t]
        + sum {(r, t, src, s) in ARRIVAL: (s, src) in ACTIVE and ord(s, HORIZON) < ord(t, HORIZON)}
            arrival_qty[r, t, src, s] * Execute[s, src];
 
-# Morning outbound: earlier goods, plus a purchase picked up this morning. [S20, S59, S65, S79]
-subject to MorningCargo {(t, o) in ACTIVE, (o, r) in PRIOR_BUY}:
-    (if (o, r) in BOR then usage[o, r] else 1) * Execute[t, o]
+# Morning outbound: earlier goods, plus a purchase picked up this morning. The morning boxes
+# share that stock and cannot use the pickup, so they are in the sum too. [S20, S59, S65, S79]
+subject to MorningCargo {r in RESOURCE, t in HORIZON: exists {(t, o) in ACTIVE} (o, r) in PRIOR_BUY}:
+    sum {(t, o) in ACTIVE: (o, r) in PRIOR union PRIOR_BUY}
+        (if (o, r) in BOR then usage[o, r] else 1) * Execute[t, o]
     <= supply[r, t]
        + sum {(r, t, src, s) in ARRIVAL: (s, src) in ACTIVE and ord(s, HORIZON) < ord(t, HORIZON)}
            arrival_qty[r, t, src, s] * Execute[s, src]
@@ -69,7 +72,7 @@ subject to Cumulative {(o, t) in CUM}:
     sum {(s, o) in ACTIVE: s in OP_TIME and ord(s, OP_TIME) <= ord(t, OP_TIME)} Execute[s, o]
     <= cum_max[o, t];
 
-# The tie-break is the decayed revenue plus a charge on the penalty account.
+# The tie-break is the decayed revenue (0, since decay = 0) plus a tiny charge on the penalty account.
 # It is not part of reported profit. Wallet, CashOut, and the receivable are not steered. [S82]
 subject to PenaltyDef:
     ObjectivePenalty

@@ -1,0 +1,206 @@
+# HW10.dat - Doug's sheet for 3-8 Dec 2025 plus his numbered answers, the data for HW10.mod
+# expected: profit $7,809 (Gurobi 900 s, bound $7,818; the blind model bounds it at $7,812)
+# units: fabric and casing in inches (yd x 36), making, packing and trips in minutes,
+#        Janey's hours and wage in hours, money in dollars
+data;
+
+set T := 3 4 5 6 7 8;                   # 3 Dec is Wednesday (S2)
+set LOC := Garage Studio;
+
+set RAW := 18Rods 24Rods 30Rods 36Rods Legs 30MRods 36MRods MLegs
+           Fleece Mesh Casing FleeceScrap BoxSmall BoxLarge QuiltS QuiltM QuiltL;
+set PROD := LargeFleeceTop MediumFleeceTop SmallFleeceTop LargeMeshTop MediumMeshTop SmallMeshTop Pillow
+            LargePlasticFleece LargeMetalFleece LargePlasticMesh LargeMetalMesh
+            MediumFleece MediumMesh SmallFleece SmallMesh SmallQuiltBed;
+set FRAME := LargePlasticFrame LargeMetalFrame MediumFrame SmallFrame;
+
+param: MAKEAT: makemins :=                  # sheet: Doug serges, Janey sews; bed assembly (S28, S29, S48)
+  LargeFleeceTop     Garage 25   LargeFleeceTop   Studio 20
+  MediumFleeceTop    Garage 20   MediumFleeceTop  Studio 15
+  SmallFleeceTop     Garage 15   SmallFleeceTop   Studio 10
+  LargeMeshTop       Garage 12   LargeMeshTop     Studio 15
+  MediumMeshTop      Garage  8   MediumMeshTop    Studio 10
+  SmallMeshTop       Garage  4   SmallMeshTop     Studio  5
+  Pillow             Garage  3   Pillow           Studio  3
+  LargePlasticFleece Garage 12   LargeMetalFleece Garage 15
+  LargePlasticMesh   Garage 12   LargeMetalMesh   Garage 15
+  MediumFleece       Garage  8   MediumMesh       Garage  8
+  SmallFleece        Garage  5   SmallMesh        Garage  5
+  SmallQuiltBed      Garage  5;
+
+param a :=                              # HW4 bill (S73); mesh tops use casing, no loops (S33)
+  [LargeFleeceTop,*]     Fleece 36  Casing 132
+  [MediumFleeceTop,*]    Fleece 24  Casing 108
+  [SmallFleeceTop,*]     Fleece 18  Casing 84   FleeceScrap -1    # leaves a piece for a pillow (S84)
+  [LargeMeshTop,*]       Mesh 36    Casing 132
+  [MediumMeshTop,*]      Mesh 24    Casing 108
+  [SmallMeshTop,*]       Mesh 18    Casing 84
+  [Pillow,*]             FleeceScrap 1
+  [LargePlasticFleece,*] LargePlasticFrame 1  LargeFleeceTop 1
+  [LargeMetalFleece,*]   LargeMetalFrame 1    LargeFleeceTop 1
+  [LargePlasticMesh,*]   LargePlasticFrame 1  LargeMeshTop 1
+  [LargeMetalMesh,*]     LargeMetalFrame 1    LargeMeshTop 1
+  [MediumFleece,*]       MediumFrame 1        MediumFleeceTop 1
+  [MediumMesh,*]         MediumFrame 1        MediumMeshTop 1
+  [SmallFleece,*]        SmallFrame 1         SmallFleeceTop 1
+  [SmallMesh,*]          SmallFrame 1         SmallMeshTop 1
+  [SmallQuiltBed,*]      SmallFrame 1         QuiltS 1;         # same frame and time as fleece (S48)
+
+param fa :=
+  [LargePlasticFrame,*]  Legs 4   36Rods 2   30Rods 2
+  [LargeMetalFrame,*]    MLegs 4  36MRods 2  30MRods 2
+  [MediumFrame,*]        Legs 4   30Rods 2   24Rods 2
+  [SmallFrame,*]         Legs 4   24Rods 2   18Rods 2;
+
+param dougmins := 600;
+param packmins := 5;
+param wage     := 20;
+param hmin     := 4;
+param hmax     := 3 4  4 10  5 10  6 10  7 10  8 10;   # 4 hours on Wednesday (S22)
+
+set CHAN := Store Online DogShow;
+set VIA := Pickup Delivery Grandpa;
+set SHIPBY := (Store,Delivery) (Online,Pickup) (Online,Delivery) (DogShow,Grandpa);
+set LATE := Store Online;
+param paylag := Store 1  Online 0  DogShow 2;     # show money comes 2-3 days later, after the week (S11)
+
+param: ORDER: c :=
+  LargeMetalFleece   Store 100   LargePlasticFleece Store  60   LargePlasticMesh Store  50
+  LargeMetalMesh     Store  80   MediumFleece       Store  50   MediumMesh       Store  30
+  SmallFleece        Store  30   SmallMesh          Store  20
+  LargeFleeceTop     Store  30   MediumFleeceTop    Store  25   SmallFleeceTop   Store  15
+  18Rods             Store   3   24Rods             Store   4   30Rods           Store   5
+  30MRods            Store   8   36Rods             Store   6   36MRods          Store  12
+  Legs               Store   3   MLegs              Store   5   Pillow           Store   5
+  SmallFleece        DogShow 65  SmallMesh          DogShow 45  SmallFleeceTop   DogShow 40
+  Pillow             DogShow 15  SmallQuiltBed      DogShow 55  SpoiledBundle    DogShow 125
+  QuiltS             DogShow 30
+  LargePlasticFleece Online 65   LargePlasticMesh   Online 55   MediumFleece     Online 55
+  MediumMesh         Online 35   SmallFleece        Online 35   SmallMesh        Online 25
+  LargeFleeceTop     Online 25   MediumFleeceTop    Online 20   SmallFleeceTop   Online 15
+  Pillow             Online  6
+  LargeBundle        Online 80   MediumBundle       Online 55   SmallBundle      Online 40;
+
+param d :=
+  [*,Store,*]:        3  4  5  6  7  8 :=
+  LargeMetalFleece    4  4  4  4  4  2
+  LargePlasticFleece  5  5  5  5  5  2
+  LargePlasticMesh    6  6  6  6  6  2
+  LargeMetalMesh      1  2  3  4  5  2
+  MediumFleece        6  7  8  9 10  2
+  MediumMesh          6  7  8  9 10  2
+  SmallFleece         6  7  8  9 10  2
+  SmallMesh           5  6  7  8  9  2
+  LargeFleeceTop     10  0  0  0 10  2
+  MediumFleeceTop     5  0  0  0  5  2
+  SmallFleeceTop      8  0  0  0  8  2
+  18Rods              2  0  0  0  0  0
+  24Rods              4  0  0  0  0  0
+  30Rods              6  0  0  0  0  0
+  30MRods             8  0  0  0  0  0
+  36Rods             10  0  0  0  0  0
+  36MRods             5  0  0  0  0  0
+  Legs                5  0  0  0  0  0
+  MLegs              10  0  0  0  0  0
+  Pillow             12 14 15 15 15  5
+  [*,DogShow,*]:      3  4  5  6  7  8 :=
+  SmallFleece         0  0  0  0 10  0
+  SmallMesh           0  0  0  0 10  0
+  SmallFleeceTop      0  0  0  0  5  0
+  Pillow              0  0  0  0 20  0
+  SmallQuiltBed       0  0  0  0 10  0
+  SpoiledBundle       0  0  0  0  5  0
+  QuiltS              0  0  0  0  5  0
+  [*,Online,*]:       3  4  5  6  7  8 :=
+  LargePlasticFleece  1  2  3  1  1  0
+  LargePlasticMesh    2  2  2  2  3  0
+  MediumFleece        3  2  3  1  2  0
+  MediumMesh          1  2  4  1  3  0
+  SmallFleece         2  2  3  2  2  0
+  SmallMesh           3  2  2  3  3  0
+  LargeFleeceTop      1  2  3  4  5  0
+  MediumFleeceTop     2  3  5  6  6  0
+  SmallFleeceTop      3  2  4  7  7  0
+  Pillow              1  3  2  2  3  0
+  LargeBundle         5  0  0  0  5  0
+  MediumBundle        5  0  0  0  5  0
+  SmallBundle         2  0  0  0  2  0;
+
+param kit :=                            # an online bed is its frame and top, boxed unassembled (S76)
+  [LargePlasticFleece,Online,*] LargePlasticFrame 1  LargeFleeceTop 1
+  [LargePlasticMesh,Online,*]   LargePlasticFrame 1  LargeMeshTop 1
+  [MediumFleece,Online,*]       MediumFrame 1        MediumFleeceTop 1
+  [MediumMesh,Online,*]         MediumFrame 1        MediumMeshTop 1
+  [SmallFleece,Online,*]        SmallFrame 1         SmallFleeceTop 1
+  [SmallMesh,Online,*]          SmallFrame 1         SmallMeshTop 1
+  [LargeBundle,Online,*]        LargePlasticFrame 1  LargeFleeceTop 1   LargeMeshTop 1   # S30, S32
+  [MediumBundle,Online,*]       MediumFrame 1        MediumFleeceTop 1  MediumMeshTop 1
+  [SmallBundle,Online,*]        SmallFrame 1         SmallFleeceTop 1   SmallMeshTop 1
+  [SpoiledBundle,DogShow,*]     SmallFrame 1         SmallFleeceTop 1   SmallMeshTop 1   Pillow 1;   # S31
+
+set BOX := BoxSmall BoxLarge;
+param big := BoxSmall 0  BoxLarge 1;
+set ROD36 := 36Rods 36MRods;
+
+set BUY := 18Rods 24Rods 30Rods 36Rods Legs 30MRods 36MRods MLegs Fleece Mesh Casing
+           BoxSmall BoxLarge MetalBundle FabricBundle QuiltS QuiltM QuiltL;
+set BUYAT := (*,Garage) 18Rods 24Rods 30Rods 36Rods Legs 30MRods 36MRods MLegs Fleece Mesh Casing
+                        BoxSmall BoxLarge MetalBundle FabricBundle QuiltS QuiltM QuiltL
+             (FabricBundle,Studio);
+set PICKED := 18Rods 24Rods 30Rods 36Rods Legs 30MRods 36MRods MLegs Fleece Mesh Casing
+              BoxSmall BoxLarge MetalBundle;   # boxes from a supplier near the others (S52)
+
+param: p lag zmin zcap :=               # zcap: the letter's daily maximum; '.' means none
+  18Rods        30  .  .  .
+  24Rods        36  .  .  .
+  30Rods        42  .  .  .
+  36Rods        48  .  .  .
+  Legs         100  .  .  .
+  30MRods       40  .  2  .     # at least 10 rods (S38)
+  36MRods       50  .  2  .
+  MLegs         50  .  .  .
+  Fleece       400  .  .  .
+  Mesh         600  .  .  .
+  Casing       100  .  .  .
+  BoxSmall      50  .  .  .
+  BoxLarge      75  .  .  .
+  MetalBundle  200  .  .  .     # S77
+  FabricBundle 830  .  .  .     # $800 plus $30 shipping (S40)
+  QuiltS        15  2  3  5     # 3 to 5 a size a day (S46)
+  QuiltM        25  2  3  5
+  QuiltL        35  2  3  5;
+
+param o :=
+  18Rods  18Rods 25   24Rods  24Rods 25   30Rods 30Rods 25   36Rods 36Rods 25   Legs Legs 60
+  30MRods 30MRods 5   36MRods 36MRods 5   MLegs  MLegs  25
+  Fleece  Fleece 1440   Mesh Mesh 3600   Casing Casing 1800                          # 40, 100 and 50 yards
+  BoxSmall BoxSmall 20   BoxLarge BoxLarge 20
+  MetalBundle  30MRods 10     MetalBundle  36MRods 10   MetalBundle  MLegs 20
+  FabricBundle Fleece 1080    FabricBundle Mesh 1080    FabricBundle Casing 7200     # 30, 30 and 200 yards
+  QuiltS QuiltS 1   QuiltM QuiltM 1   QuiltL QuiltL 1;
+
+param w0 := 400;                        # S6
+param b := [*,3]                        # opening stock, at the garage; the studio starts empty (S34)
+  18Rods 10   24Rods 12   30Rods 7   30MRods 6   36Rods 8   36MRods 12   Legs 60   MLegs 32
+  Fleece 2880   Mesh 1440   Casing 7200   BoxSmall 10   BoxLarge 12;
+
+param: TRIP: tripmins fee :=
+  Pickup     120  0                     # S18
+  Delivery   120  0
+  CourierG2S   0 30
+  CourierS2G   0 50                     # $30 out, $50 back (S58, open question O8)
+  DriveAM    150  0                     # S66
+  DrivePM    150  0;
+
+set DIR := G2S S2G;
+param: orig dest := G2S Garage Studio  S2G Studio Garage;
+param: ROUTE: overnight :=
+  G2S Courier CourierG2S 0              # morning, Janey sews it today (S59)
+  S2G Courier CourierS2G 1              # night, Doug uses it tomorrow (S60)
+  G2S DriveAM DriveAM 0                 # S79
+  S2G DriveAM DriveAM 0
+  G2S DrivePM DrivePM 1                 # S80
+  S2G DrivePM DrivePM 1;
+set MOVES := (*,G2S) Fleece Mesh Casing FleeceScrap
+             (*,S2G) Fleece Mesh Casing FleeceScrap LargeFleeceTop MediumFleeceTop SmallFleeceTop
+                     LargeMeshTop MediumMeshTop SmallMeshTop Pillow;

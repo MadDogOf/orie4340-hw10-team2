@@ -43,3 +43,25 @@ still disagrees. Record every fix in `notes/adjustments.md`.
 
 - Do not commit solver logs, large outputs, personal details or chat screenshots.
 - Do not force-push or rewrite history.
+
+## Log
+
+One line per change that matters to the team, newest at the bottom, with the time (Ithaca) and who. Agents add a line
+whenever they push.
+
+- 2026-12-04 14:08 Arka: repo, README (deliverables, folders, steps).
+- 2026-12-04 14:22 Lawrence: compiled Q&A and the model spec (S1-S80).
+- 2026-12-04 14:33 Skylar: README update.
+- 2026-12-04 14:46 Arka: this CLAUDE.md and `notes/spec_review.md` (11 suggested spec fixes).
+- 2026-12-04 14:53 Lawrence: `hw10.tex` and PDF draft.
+- 2026-12-04 15:13 Lawrence: spec v2 with review items: S81 cash >= 0, S82 profit definition, S83 whole numbers,
+  S84 pillow recipe, no early fill, show beds assembled, per-size quilt limits, drive optional.
+- 2026-12-04 15:29 Lawrence: client letters and sheets for HW1-HW9, `.gitignore`.
+- 2026-12-04 15:33 Lawrence: revised model `models/lawrence-revised/` (AMPL), warm start, results JSON.
+- 2026-12-04 15:38 Lawrence: tiny scenarios for the revised model.
+- 2026-12-05 13:55 Arka: `models/arka-hw10/` (AMPL, Gurobi, spec v2; HW10.mod 149 lines). Profit $7,809, best bound
+  $7,818; a blind second AMPL model also finds $7,809 and bounds the optimum at $7,812. 21 tiny tests pass (6 are
+  Lawrence's scenarios), and a day-by-day plan checker finds 0 broken statements. Lawrence's plan, rerun 900 s, is
+  feasible in our model at $7,710: same revenue, purchases and Janey hours; his steering objective sends Janey in on
+  Wednesday and two more courier returns ($260 vs $160). `HW10.run` warm-starts from `HW10_start.run` and also saves
+  `HW10_solution.json`. What changed and why: `models/arka-hw10/adjustments.md`.

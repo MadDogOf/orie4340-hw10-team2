@@ -1,0 +1,86 @@
+# HW10.run - solve Doug's week; write HW10_results.txt (report), plan_HW10.csv (plan),
+# HW10_solution.json (solution) and HW10_start.run (the next run's warm start).
+reset;
+model HW10.mod;
+data HW10.dat;
+option solver gurobi;     # or: option solver highs; option highs_options 'mip:gap=0 mip:gapabs=0';
+option gurobi_options 'mip:gap=0 mip:gapabs=0 lim:time=900 mip:bestbound=1 mip:focus=2';
+suffix bestbound OUT;
+shell 'test -f HW10_start.run';                 # warm start from the last solution, if there is one
+if shell_exitcode = 0 then commands HW10_start.run;
+solve;
+
+# save the solution: AMPL lets for the next warm start, JSON for people and tools
+set NZ;  let NZ := {j in 1.._snvars: abs(_svar[j]) > 1e-9};
+param j1;  let j1 := min {j in NZ} j;            # the JSON entry with no comma before it
+printf "# HW10_start.run - last solution of HW10.mod, read back by HW10.run\n" > HW10_start.run;
+printf {j in NZ} "let %s := %.10g;\n", _svarname[j], _svar[j] > HW10_start.run;
+printf '{\n  "profit": %.2f,\n  "solve_result": "%s",\n  "values": {\n', Profit, solve_result
+  > HW10_solution.json;
+printf {j in NZ} '%s    "%s": %.10g\n', if j = j1 then " " else ",", _svarname[j], _svar[j]
+  > HW10_solution.json;
+printf '  }\n}\n' > HW10_solution.json;
+close HW10_start.run;  close HW10_solution.json;
+
+param R symbolic := 'HW10_results.txt';
+param packed {T};  let {t in T} packed[t] := packmins * sum {(j,bx) in FIT} pack[j,bx,t];   # let: AMPL
+param driven {T};  let {t in T} driven[t] := sum {g in TRIP} tripmins[g] * go[g,t];        # bars vars in :=
+printf "Doug's plan for %d-%d December 2025 (HW10.mod, %s)\n", first(T), last(T), $solver > (R);
+printf "solve: %s, %.0f s, best bound %.2f\n\n", solve_result, _solve_elapsed_time, Profit.bestbound > (R);
+printf "Profit     %10.2f\nRevenue    %10.2f\n", Profit, sum {k in CHAN, t in T} Revenue[k,t] > (R);
+printf {k in CHAN} "  %-8s %10.2f\n", k, sum {t in T} Revenue[k,t] > (R);
+printf "Cost       %10.2f\n", sum {t in T} CashOut[t] > (R);
+printf "  bought   %10.2f\n", sum {(q,l) in BUYAT, t in T} p[q] * z[q,l,t] > (R);
+printf "  Janey    %10.2f\n", wage * sum {t in T} h[t] > (R);
+printf "  courier  %10.2f\n", sum {g in TRIP, t in T} fee[g] * go[g,t] > (R);
+printf "\nDay  cash after paying  Doug: make pack trips  Janey h  trips\n" > (R);
+for {t in T} {
+  printf "%3d %18.2f %11d %4d %5d %8d  ", t, w[t], round(Minutes['Garage',t] - packed[t] - driven[t]),
+    round(packed[t]), round(driven[t]), round(h[t]) > (R);
+  printf {g in TRIP: go[g,t] > 0.5} " %s", g > (R);
+  printf "\n" > (R);
+}
+printf "\nBought (day paid)\n" > (R);
+printf {t in T, (q,l) in BUYAT: z[q,l,t] > 0.5} "%3d  %-13s %-7s %3d batch %9.2f\n",
+  t, q, l, round(z[q,l,t]), p[q] * z[q,l,t] > (R);
+printf "\nMade\n" > (R);
+printf {t in T, (n,l) in MAKEAT: x[n,l,t] > 0.5} "%3d  %-19s %-7s %4d\n", t, n, l, round(x[n,l,t]) > (R);
+printf "\nMoved (day it leaves)\n" > (R);
+printf {t in T, (i,e,g) in LOAD: move[i,e,g,t] > 0.5}
+  "%3d  %-16s %s %-11s %6d\n", t, i, e, g, round(move[i,e,g,t]) > (R);
+printf "\nOnline boxes packed\n" > (R);
+printf {t in T, (j,bx) in FIT: pack[j,bx,t] > 0.5}
+  "%3d  %-19s %-9s %3d\n", t, j, bx, round(pack[j,bx,t]) > (R);
+printf "\nShipped %32s", "" > (R);
+printf {t in T} " %3d", t > (R);
+printf "   sold  of\n" > (R);
+for {(j,k) in ORDER, (k,g) in SHIPBY: sum {t in T} y[j,k,g,t] > 0.5} {
+  printf "  %-19s %-7s %-8s", j, k, g > (R);
+  printf {t in T} " %3d", round(y[j,k,g,t]) > (R);
+  printf "  %4d %4d\n", round(sum {t in T} y[j,k,g,t]), sum {t in T} d[j,k,t] > (R);
+}
+close (R);
+
+# the plan in the team's shared format; a frame is listed on the day its bed, box or bundle uses it
+param C symbolic := 'plan_HW10.csv';
+param ride {VAN} symbolic;
+for {(e,r,g) in ROUTE} let ride[g] := r;
+param frames {FRAME, T};
+let {f in FRAME, t in T} frames[f,t] := sum {(n,'Garage') in MAKEAT} a[n,f] * x[n,'Garage',t]
+  + sum {(j,k) in ORDER: k <> 'Online'} kit[j,k,f] * Sold[j,k,t]
+  + sum {(j,bx) in FIT} kit[j,'Online',f] * pack[j,bx,t];
+printf "kind,item,where,day,via,qty\n" > (C);
+printf {t in T, (q,l) in BUYAT: z[q,l,t] > 0.5} "BUY,%s,%s,%d,,%d\n", q, l, t, round(z[q,l,t]) > (C);
+printf {t in T, (n,l) in MAKEAT: x[n,l,t] > 0.5} "MAKE,%s,%s,%d,,%d\n", n, l, t, round(x[n,l,t]) > (C);
+printf {t in T, f in FRAME: frames[f,t] > 0.5} "MAKE,%s,Garage,%d,,%d\n", f, t, round(frames[f,t]) > (C);
+printf {t in T, (j,k) in ORDER, (k,g) in SHIPBY: y[j,k,g,t] > 0.5}
+  "SHIP,%s,%s,%d,%s,%d\n", j, k, t, g, round(y[j,k,g,t]) > (C);
+printf {t in T, (j,bx) in FIT: pack[j,bx,t] > 0.5} "PACK,%s,%s,%d,,%d\n", j, bx, t, round(pack[j,bx,t]) > (C);
+printf {t in T, (i,e,g) in LOAD: move[i,e,g,t] > 0.5}
+  "MOVE,%s,%s,%d,%s,%d\n", i, e, t, ride[g], round(move[i,e,g,t]) > (C);
+printf {t in T, g in TRIP: go[g,t] > 0.5} "TRIP,%s,,%d,,1\n", g, t > (C);
+printf {t in T: h[t] > 0.5} "JANEY,Hours,,%d,,%d\n", t, round(h[t]) > (C);
+printf {t in T: w[t] > 0.005} "CASH,Morning,,%d,,%.2f\n", t, w[t] > (C);
+printf "PROFIT,,,,,%.2f\n", Profit > (C);
+close (C);
+shell ("cat " & R);

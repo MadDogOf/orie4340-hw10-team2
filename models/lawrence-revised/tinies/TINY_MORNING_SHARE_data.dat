@@ -1,0 +1,91 @@
+# TINY F — Two morning boxes cannot share one large box. [S10, S65]
+#
+# Two toy products, CoinA and CoinB, each already finished and on hand. Each
+# online box needs one large box. Only one large box is in the garage from
+# before. A second box can be bought for $1, but it arrives on the pickup.
+#
+#                  Day1
+#   Online CoinA      1   price $10, offset 0
+#   Online CoinB      1   price $10, offset 0
+#   CoinA on hand     1
+#   CoinB on hand     1
+#   LargeBox on hand  1   buy more at $1 each (that buy is the pickup)
+#   Doug (hr)         3   the pickup is 2 hours, packing is 5 minutes a box
+#   Cash             $5
+#
+# The drop-off is 4 hours, so it does not fit and there is no late box.
+# A box bought on the pickup cannot be in a box on that pickup. [S65]
+# The box alone may send the pickup out, so nothing needs to be bought. [S63]
+#
+# Correct:
+#   Day 1 pack one coin with the old large box, take the pickup, ship it early.
+#   The other coin is not sold and no box is bought.
+#   CashOut $15. S82 profit $10.
+#
+# If each morning box is compared with the old stock on its own, both count the
+# one old large box, a $1 box bought that morning closes Balance, and both ship.
+# CashOut $24, profit $19.
+param tiny_label := 'MORNING_SHARE';
+set TIME := 'Day1';
+param opening_cash := 5;
+param decay := 0.02;
+param pickup_hours := 2;
+param dropoff_hours := 4;
+param default_location := 'Garage';
+param online_shared_trips := 1;
+param package_minutes := 5;
+param package_worker := 'Doug';
+set CUSTOMERS :=
+  'online';
+set SHARED_POOL :=
+  'Doug';
+param payment_offset :=
+  'online' 0
+;
+set WORKERS :=
+  'Doug';
+param worker_unit :=
+  'Doug' 'hr'
+;
+param worker_hours :=
+  'Doug' 'Day1' 3
+;
+set ITEMS :=
+  'CoinA'
+  'CoinB'
+  'LargeBox';
+param supply_unit :=
+  'CoinA' 'ea'
+  'CoinB' 'ea'
+  'LargeBox' 'ea'
+;
+param supply_location :=
+  'CoinA' 'Garage'
+  'CoinB' 'Garage'
+  'LargeBox' 'Garage'
+;
+param on_hand :=
+  'CoinA' 'Day1' 1
+  'CoinB' 'Day1' 1
+  'LargeBox' 'Day1' 1
+;
+set BOUGHT :=
+  'LargeBox';
+param batch :=
+  'LargeBox' 1
+;
+param supply_price :=
+  'LargeBox' 1
+;
+set ORDERS :=
+  'online' 'CoinA'
+  'online' 'CoinB'
+;
+param orders :=
+  'online' 'CoinA' 'Day1' 1
+  'online' 'CoinB' 'Day1' 1
+;
+param sell_price :=
+  'online' 'CoinA' 10
+  'online' 'CoinB' 10
+;

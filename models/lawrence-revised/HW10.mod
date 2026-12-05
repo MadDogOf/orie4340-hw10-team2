@@ -55,9 +55,12 @@ subject to AlreadyHere {r in RESOURCE, t in OP_TIME: card {(o, r) in PRIOR: (t, 
        + sum {(r, t, src, s) in ARRIVAL: (s, src) in ACTIVE and ord(s, HORIZON) < ord(t, HORIZON)}
            arrival_qty[r, t, src, s] * Execute[s, src];
 
-# Morning outbound: earlier goods, plus a purchase picked up this morning. [S20, S59, S65, S79]
-subject to MorningCargo {(t, o) in ACTIVE, (o, r) in PRIOR_BUY}:
-    (if (o, r) in BOR then usage[o, r] else 1) * Execute[t, o]
+# Morning outbound: earlier goods, plus a purchase picked up this morning.
+# Every morning use of the part shares that stock, including a box, which still
+# cannot take the pickup. [S20, S59, S65, S79]
+subject to MorningCargo {r in RESOURCE, t in OP_TIME: card {(o, r) in PRIOR_BUY: (t, o) in ACTIVE} > 0}:
+    sum {(t, o) in ACTIVE: (o, r) in PRIOR union PRIOR_BUY}
+        (if (o, r) in BOR then usage[o, r] else 1) * Execute[t, o]
     <= supply[r, t]
        + sum {(r, t, src, s) in ARRIVAL: (s, src) in ACTIVE and ord(s, HORIZON) < ord(t, HORIZON)}
            arrival_qty[r, t, src, s] * Execute[s, src]

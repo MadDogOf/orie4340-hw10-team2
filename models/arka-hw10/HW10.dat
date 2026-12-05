@@ -1,5 +1,5 @@
 # HW10.dat - Doug's sheet for 3-8 Dec 2025 plus his numbered answers, the data for HW10.mod
-# expected: profit $7,809 (Gurobi 900 s, bound $7,818; the blind model bounds it at $7,812)
+# expected: sheet profit of the saved plan $7,809. The solve maximizes that profit minus the tie-break.
 # units: fabric and casing in inches (yd x 36), making, packing and trips in minutes,
 #        Janey's hours and wage in hours, money in dollars
 data;
@@ -180,6 +180,12 @@ param o :=
   QuiltS QuiltS 1   QuiltM QuiltM 1   QuiltL QuiltL 1;
 
 param w0 := 400;                        # S6
+param decay := 0.02;                    # store and online cash, about 2% less each later morning
+param stock_pen := 0.25;                # penalty account per supply unit held overnight
+param scrap_pen := 0.5;                 # penalty account per supply unit thrown out, any morning
+param account_unit := 0.5;              # alpha / this is the dollar price of one account unit
+param alpha_frac := 0.05;               # alpha = this times the smallest sheet-price gap of at least $1
+param unit := Fleece 36  Mesh 36  Casing 36;   # an inch of fabric; the penalty is per yard
 param b := [*,3]                        # opening stock, at the garage; the studio starts empty (S34)
   18Rods 10   24Rods 12   30Rods 7   30MRods 6   36Rods 8   36MRods 12   Legs 60   MLegs 32
   Fleece 2880   Mesh 1440   Casing 7200   BoxSmall 10   BoxLarge 12;

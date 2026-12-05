@@ -765,6 +765,30 @@ set MAT :=
     union (setof {(rule, item) in HAUL} (origin[rule] & '::' & item))
     union (setof {(rule, item) in HAUL} (destination[rule] & '::' & item))
     union (setof {(buy, made) in ORDER_OUT: made not in CAPACITY} made);
+
+# A recipe with no labor is only its parts. Holding it costs the same as holding those parts.
+# A frame's bill is four legs and four rods, so its hold is 8. A bed has minutes, so it stays one object.
+set BILL_ITEM := setof {(it, uses) in BILL} it;
+param part_of {FINAL_USE} symbolic;
+let {(it, uses) in FINAL_USE} part_of[it, uses] :=
+    if match(uses, '::') > 0 then substr(uses, match(uses, '::') + 2) else uses;
+param piece_hold {BILL_ITEM} default 1;
+param piece_new;
+param piece_changed;
+for {pass in 1..card(BILL_ITEM)} {
+    let piece_changed := 0;
+    for {it in BILL_ITEM:
+            card {(it, uses) in FINAL_USE: uses in CAPACITY && final_qty[it, uses] > 0} = 0} {
+        let piece_new := sum {(it, uses) in FINAL_USE: final_qty[it, uses] > 0 && uses not in CAPACITY}
+            final_qty[it, uses]
+            * (if part_of[it, uses] in BILL_ITEM then piece_hold[part_of[it, uses]] else 1);
+        if abs(piece_new - piece_hold[it]) > 1e-6 then {
+            let piece_hold[it] := piece_new;
+            let piece_changed := 1;
+        }
+    }
+    if piece_changed = 0 then break;
+}
 for {r in MAT} {
     let base := if base_of[r] != '' then base_of[r]
         else if match(r, '::') > 0 then substr(r, match(r, '::') + 2) else r;
@@ -777,7 +801,9 @@ for {r in MAT} {
     let PROD := PROD union {(opname, r), (opname, 'Penalty')};
     let prod_qty[opname, r] := 1;
     let prod_lag[opname, r] := 1;
-    let prod_qty[opname, 'Penalty'] := stock_penalty / (if res_scale[r] > 0 then res_scale[r] else 1);
+    let prod_qty[opname, 'Penalty'] :=
+        stock_penalty * (if base in BILL_ITEM then piece_hold[base] else 1)
+        / (if res_scale[r] > 0 then res_scale[r] else 1);
     for {t in TIME: finished = 0 || ord(t, TIME) < card(TIME)}
         let ACT := ACT union {(opname, t)};
     let raw := if base in PRODS || match(base, 'Packed::') = 1 then 0 else 1;
@@ -787,7 +813,8 @@ for {r in MAT} {
         let USE := USE union {(scrap, r)};
         let use_qty[scrap, r] := 1;
         let PROD := PROD union {(scrap, 'Penalty')};
-        let prod_qty[scrap, 'Penalty'] := scrap_penalty;
+        # Same supply unit as the overnight hold. Fleece, mesh, and casing are in inches, so one yard is 36.
+        let prod_qty[scrap, 'Penalty'] := scrap_penalty / (if res_scale[r] > 0 then res_scale[r] else 1);
         if base in ITEMS && scrap_value[base] > 0 then {
             let PROD := PROD union {(scrap, 'Money')};
             let prod_qty[scrap, 'Money'] := scrap_value[base] / (if res_scale[r] > 0 then res_scale[r] else 1);

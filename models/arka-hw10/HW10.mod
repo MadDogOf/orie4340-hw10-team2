@@ -76,6 +76,18 @@ param need {i in RAW} := use[i]                                  # plus small to
 param zmax {q in BUY} := if zcap[q] < Infinity then zcap[q]
   else max(zmin[q], min(zcash[q], max {i in RAW: o[q,i] > 0} ceil(need[i] / o[q,i])));
 
+## Tie-break. Not cash, and not part of reported profit (S82). Same weights as the operations model,
+## except a yard of fabric is one supply unit: stock is kept in inches, so the charge is divided by unit.
+param decay;                 param stock_pen;             # later cash; overnight hold, per supply unit
+param scrap_pen;             param account_unit;          # thrown out, per supply unit; alpha divisor
+param alpha_frac;                                         # alpha is this share of the smallest price gap
+param unit {ITEM} default 1;                              # 36 when an inch-stocked item is bought by the yard
+param steer {t in T} := 1 - (1 - decay) ^ (ord(t, T) - 1);   # 0 on the first morning
+set GAP dimen 4 := {(j,k) in ORDER, (n,m) in ORDER:
+  c[j,k] > 0 and c[n,m] > 0 and c[j,k] >= c[n,m] + 1};
+param alpha := if card(GAP) = 0 then 0
+  else alpha_frac * min {(j,k,n,m) in GAP} (c[j,k] - c[n,m]);
+
 ## Decisions
 var x {MAKEAT, T} integer >= 0;                                     # made
 var y {(j,k) in ORDER, g in VIA, T: (k,g) in SHIPBY} integer >= 0;  # shipped
@@ -89,6 +101,7 @@ var move {LOAD, T} integer >= 0;                                    # carried be
 var go {TRIP, T} binary;                                            # the trip runs
 var h {T} integer >= 0;  var hire {T} binary;                       # Janey's hours (S83); she comes
 var w {T} >= 0;                                                     # cash after the morning (S81)
+var scrap {RAW, LOC, T} >= 0;                                       # raw thrown out that morning; nothing is paid for it
 
 var Sold {(j,k) in ORDER, t in T} = sum {(k,g) in SHIPBY} y[j,k,g,t];     # filled, any way
 var Bought {i in ITEM, l in LOC, t in T} =                          # early in the day (S37, S46)
@@ -109,12 +122,20 @@ var Minutes {l in LOC, t in T} = sum {(n,l) in MAKEAT} makemins[n,l] * x[n,l,t]
 var Revenue {k in CHAN, t in T} = sum {(j,k) in ORDER} c[j,k] * Sold[j,k,t];   # sheet price of units filled
 var CashOut {t in T} =                                              # buys, Janey, courier
   sum {(q,l) in BUYAT} p[q] * z[q,l,t] + wage * h[t] + sum {g in TRIP} fee[g] * go[g,t];
+var StockPen =                                                      # account units, not dollars
+  sum {i in ITEM, l in LOC, t in T: t < last(T) or i in RAW} (stock_pen / unit[i]) * u[i,l,t]
+  + sum {j in ONLINE, t in T: t < last(T)} stock_pen * held[j,t];   # a made good is not held Monday
+var ScrapPen =                                                      # same fee any morning it is thrown out
+  sum {i in RAW, l in LOC, t in T} (scrap_pen / unit[i]) * scrap[i,l,t];
+var SteerPen =                                                      # store and online only; the show check is not cash
+  sum {k in CHAN, t in T: paylag[k] < 2} steer[t] * Revenue[k,t];
+var TieBreak = (alpha / account_unit) * (StockPen + ScrapPen) + SteerPen;
 
 ## Rules
 subject to Balance {i in ITEM, l in LOC, t in T}:
   u[i,l,t] = Ready[i,l,t] + Bought[i,l,t] + Arrive[i,l,t,0] - Leave[i,l,t,0] - Leave[i,l,t,1]
     + (if (i,l) in MAKEAT then x[i,l,t]) - sum {(n,l) in MAKEAT} aflat[n,i] * x[n,l,t]
-    - (if l = 'Garage' then Drawn[i,t]);
+    - (if l = 'Garage' then Drawn[i,t]) - (if i in RAW then scrap[i,l,t]);
 subject to Morning {(i,l) in AMLOAD, t in T}:       # leaves before work: dawn stock, today's buys (S59, S79)
   Leave[i,l,t,0] + (if l = 'Garage' then EarlyUse[i,t]) <= Ready[i,l,t] + Bought[i,l,t];
 subject to PickupBox {i in ITEM, t in T}:           # nor today's buys, which ride that pickup (S10, S65)
@@ -138,7 +159,12 @@ subject to HireMax {t in T}: h[t] <= hmax[t] * hire[t];
 subject to Cash {t in T}:                           # everything is paid in the morning (S14, S37, S46, S61)
   w[t] = (if t > first(T) then w[t-1] else w0) - CashOut[t]
     + sum {(j,k) in ORDER: t - paylag[k] in T} c[j,k] * Sold[j,k,t-paylag[k]];
-maximize Profit: sum {k in CHAN, t in T} Revenue[k,t] - sum {t in T} CashOut[t];   # S82
+set ARRIVED := {i in RAW: sum {t in T} b[i,t] + sum {q in BUY} o[q,i] > 0};
+subject to ScrapArrived {i in ARRIVED, t in T}:     # thrown-out purchases cannot exceed what has come in
+  sum {l in LOC, s in T: s <= t} scrap[i,l,s]
+  <= sum {s in T: s <= t} (b[i,s] + sum {l in LOC} Bought[i,l,s]);
+var Profit = sum {k in CHAN, t in T} Revenue[k,t] - sum {t in T} CashOut[t];   # S82, the reported number
+maximize Value: Profit - TieBreak;                  # the tie-break is not cash
 
 ## Speed-up cuts: each keeps an optimal plan (spec, Optimizations)
 set VAN := setof {(e,g) in LANE} g;                 # courier trips and Doug's drives

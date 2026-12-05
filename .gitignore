@@ -12,3 +12,7 @@
 *.nav
 *.snm
 *__pycache__*
+
+# Solver output. The saved solution stays tracked.
+**/results/*
+!**/results/HW10.sol.json

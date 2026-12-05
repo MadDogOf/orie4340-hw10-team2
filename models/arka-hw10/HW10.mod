@@ -149,6 +149,9 @@ subject to Demand {(j,k) in ORDER, t in T}: sum {s in UPTO[k,t]} Sold[j,k,s] <= 
 subject to ShipTrip {(j,k) in ORDER, g in VIA inter TRIP, t in T: (k,g) in SHIPBY}:   # S19, S63
   y[j,k,g,t] <= due[j,k,t] * go[g,t];
 subject to BuyTrip {(q,l) in BUYAT, t in T: q in PICKED}: z[q,l,t] <= zmax[q] * go['Pickup',t];
+subject to PickupReason {t in T}:                 # a purchase, or an online box that earns its price [S63]
+  go['Pickup',t] <= sum {(q,l) in BUYAT: q in PICKED} z[q,l,t]
+    + sum {(j,k) in ORDER, (k,g) in SHIPBY: g = 'Pickup'} y[j,k,g,t];
 subject to MinBuy {q in LIMITED, t in T}: sum {(q,l) in BUYAT} z[q,l,t] >= zmin[q] * buys[q,t];
 subject to MaxBuy {q in LIMITED, t in T}: sum {(q,l) in BUYAT} z[q,l,t] <= zmax[q] * buys[q,t];
 subject to MoveTrip {(i,e,g) in LOAD, t in T}: move[i,e,g,t] <= M[i] * go[g,t];   # S58, S66

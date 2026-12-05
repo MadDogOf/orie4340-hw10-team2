@@ -39,17 +39,18 @@ subject to NeedsTrigger {(t, o) in ACTIVE: card {g in OPERATIONS: (o, g) in ACTI
     <= big_m[t, o]
        * sum {g in OPERATIONS: (o, g) in ACTIVATION and (t, g) in ACTIVE} Execute[t, g];
 
-# A courier trip or a drive cannot run with nothing on it. The pickup cannot run
-# unless a picked-up purchase runs. [S58, S61]
+# A courier trip or a drive cannot run with nothing on it. The pickup runs for a
+# purchase or a morning online box. The delivery runs for a store ship or a late box. [S58, S61, S63]
 subject to NoEmptyTrigger {(t, g) in ACTIVE:
         card {m in OPERATIONS: (g, m) in ACT_GROUP and (t, m) in ACTIVE} > 0}:
     Execute[t, g]
     <= sum {m in OPERATIONS: (g, m) in ACT_GROUP and (t, m) in ACTIVE} Execute[t, m];
 
 # Morning return, and a box packed for the morning van: only goods from an earlier morning.
-# A same-day make does not count. [S10, S65, S79]
-subject to AlreadyHere {(t, o) in ACTIVE, (o, r) in PRIOR}:
-    (if (o, r) in BOR then usage[o, r] else 1) * Execute[t, o]
+# Every such use shares that stock. A same-day make or a same-day purchase does not count. [S10, S65, S79]
+subject to AlreadyHere {r in RESOURCE, t in OP_TIME: card {(o, r) in PRIOR: (t, o) in ACTIVE} > 0}:
+    sum {(t, o) in ACTIVE: (o, r) in PRIOR}
+        (if (o, r) in BOR then usage[o, r] else 1) * Execute[t, o]
     <= supply[r, t]
        + sum {(r, t, src, s) in ARRIVAL: (s, src) in ACTIVE and ord(s, HORIZON) < ord(t, HORIZON)}
            arrival_qty[r, t, src, s] * Execute[s, src];

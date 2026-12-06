@@ -144,7 +144,7 @@ This approach is not required. It has been effective.
 		Half of our group completed HW9 in AMPL and half completed HW9 in Python. We determined that Python was going to be more complex and its solve time slower, because we were unable to use Gurobi outside of AMPL. Therefore, our final model is in AMPL.
 
 		\paragraph{Process.}
-		Our first step was to compile all of the questions we asked, to see what information we missed on a group by group basis. The completed Q\&A document is attached. Important structural changes our models did not agree on are as follows.
+		Our first step was to compile all of the questions we asked, to see what information we missed on a group by group basis. The completed Q\&A follows. Important structural changes our models did not agree on are as follows.
 
 		\begin{enumerate}
 			\item One of us asked if Doug did not want to pay couriers. We learned he could make a 2.5\,hr drive to Janey as an alternative, and that either ride may be skipped. We added the drive. The saved week pays the courier, \$30 from the garage to the studio and \$50 back, and leaves the drive unused.
@@ -158,9 +158,626 @@ This approach is not required. It has been effective.
 
 		After these changes, the models buy the same materials, hire Janey for the same hours, and report the same sheet profit, \$7{,}809. A few large store beds are finished on Saturday in one plan and on Monday in the other. The money does not change. Both searches stopped with a gap of about 2\%, so this is the best plan we found.
 
+		\vspace{1em}
+
 		\paragraph{Use of AI.}
 		We used AI to help see if there were other minor changes. We also used AI to help implement the structural changes from the new Q\&A document and to combine elements of each other's models that we thought were useful. For example, Lawrence had a ``warm start'' file to speed up solution time over repeated trials, and Skylar had a ``report'' file that made creating a business plan for Doug easier.
 	\end{solution}
 \end{problem*}
+
+\newpage
+
+\section*{Combined Q\&A}
+\subsection*{Lawrence}
+\textbf{Q1: What are the bundle types (Small, Medium, Large, Spoiled Dog), and
+	what does each one contain?}
+
+\textcolor{blue}{A1: S, M, and L are a frame of the appropriate size, plus a
+	corresponding mesh top AND a corresponding fleece top. The Spoiled Dog
+	bundle is a small dog bundle plus a pillow.}
+
+\textbf{Q2: How much of each material or component does each bundle use? Does
+	a bundle combine already-finished products, or require extra assembly?}
+
+\textcolor{blue}{A2: No extra assembly.}
+
+\textbf{Q3: How long does each bundle take to assemble and package?}
+
+\textcolor{blue}{A3: No.}
+
+\textbf{Q4: Is there a minimum quantity per delivery for each bundle?}
+
+\textcolor{blue}{A4: No.}
+\textbf{Q5: How do the new vendors affect the plan? Does the spreadsheet
+	contain the final/cheapest costs, or do we still consider last week's
+	suppliers and prices (i.e., multiple suppliers per item)?}
+
+\textcolor{blue}{A5: Use new order quantities and costs. There are, however, additional
+	suppliers.}
+
+\textbf{Q6: Are there maximum order limits from each supplier?}
+
+\textcolor{blue}{A6: No new ones.}
+
+\textbf{Q7: Does Doug still pick up any supplies? If yes, which ones, and how
+	long does pickup take?}
+
+\textcolor{blue}{A7: Those that do not have a shipping cost must be picked up.}
+
+\textbf{Q8: Do all resources go to Doug's garage, or can some be delivered
+	directly to Janey's studio?}
+
+\textcolor{blue}{A8: Those that are shipped can go directly to the studio.}
+
+\textbf{Q9: Can suppliers ship resources to Doug or Janey? If so, how much do
+	they charge?}
+
+\textcolor{blue}{A9: See above.}
+
+\textbf{Q10: How long does each supplier take to deliver? When must we pay:
+	when ordering or when receiving the supplies?}
+
+\textcolor{blue}{A10: Same day, early in the day.}
+
+\textbf{Q11: Are the starting inventory numbers up to date, including any
+	finished or partly finished products left over from last week?}
+
+\textcolor{blue}{A11: Numbers are up to date.}
+
+\textbf{Q12: Metal rods: The spreadsheet lists a minimum order of 10 and a
+	batch size of 5. Does the minimum mean 10 individual rods or 10
+	batches?}
+
+\textcolor{blue}{A12: 10 rods = 2 batches.}
+\textbf{Q13: What exactly is a fabric bundle? What types of fabric does it
+	contain?}
+
+\textcolor{blue}{A13: 30 yards fleece, 30 yards mesh, 200 yards casing.}
+
+\textbf{Q14: What are the dimensions and quantities of fabric in each bundle?
+	Does the listed \$800 cover one bundle?}
+
+\textcolor{blue}{A14: Fleece and mesh are 30 inches wide, as before. Yes.}
+
+\textbf{Q15: Which products can each type of fabric be used for?}
+
+\textcolor{blue}{A15: All. It's just different packaging of the same materials.}
+
+\textbf{Q16: What are the order quantities (minimums and fixed lot sizes)?}
+
+\textcolor{blue}{A16: 1 bundle.}
+
+\textbf{Q17: In the fabric bundle ``shipping'' line, what do ``30'' and
+	``unit'' mean? Is shipping a fixed charge per order, or does it change
+	with the number of bundles ordered?}
+
+\textcolor{blue}{A17: Fabric bundles ship for an additional \$30 per bundle. They
+	cannot be picked up.}
+
+\textbf{Q18: Are the quilted tops a supply (a component used to assemble
+	finished beds), or a finished product sold directly at the dog show?
+	Or both?}
+
+\textcolor{blue}{A18: Potentially both.}
+
+\textbf{Q19: Does the seamstress supply her own materials for the tops within
+	her fee, or must you provide and transport raw materials? What
+	materials do these tops require (fabric, casing/loops, stuffing,
+	etc.)?}
+
+\textcolor{blue}{A19: She supplies everything. Doug buys the finished top from her.}
+
+\textbf{Q20: If these materials are not in her fee and she supplies them, what
+	is she charging for them?}
+
+\textcolor{blue}{A20: N/A.}
+
+\textbf{Q21: What sizes does she make, and how much does each quilted top cost
+	you? Does the price differ by size?}
+
+\textcolor{blue}{A21: Small for \$15 each, medium for \$25 each, and large for \$35
+	each.}
+
+\textbf{Q22: How much are you selling each quilted top size for? Each quilted
+	bed size?}
+
+\textcolor{blue}{A22: The small top (only) sells only at the dog show, for \$30.}
+
+The beds sell both online and at stores. Store: 24/40/55/90. Online:
+60/40/30.
+
+\textbf{Q23: If quilted tops are used as a supply, how long does it take to
+	assemble them into finished beds? Do they use the same size frame as
+	the other tops and assembly process as the other tops?}
+
+\textcolor{blue}{A23: Same frame, same assembly time as fleece.}
+
+\textbf{Q24: Do the quilted beds come in two versions: plastic frame and metal
+	frames?}
+
+\textcolor{blue}{A24: Yes.}
+
+\textbf{Q25: Is there a minimum order quantity, or a cap on how many the
+	seamstress can make per day or per week?}
+
+\textcolor{blue}{A25: Minimum order of 3 per size, max production of 5 per size per
+	day.}
+
+\textbf{Q26: Advance payment: How far ahead must she be paid?}
+
+\textcolor{blue}{A26: 2 days.}
+
+\textbf{Q27: How long after ordering does it take for her to complete the
+	order? Does she only work on certain days?}
+
+\textcolor{blue}{A27: She delivers on any day for which she has orders. How she manages
+	her time is not visible to Doug. He does not know if she has inventory
+	or makes to order.}
+
+\textbf{Q28: Does she deliver? If so, where does she deliver (garage, studio,
+	or dog show)? Does she only deliver on certain days?}
+
+\textcolor{blue}{A28: {[}No answer provided.{]}}
+
+\textbf{Q29: If she does not deliver, do you plan to pick up or use the
+	transportation company?}
+
+\textcolor{blue}{A29: {[}No answer provided.{]}}
+\textbf{Q30: Is storage at Janey's studio or Doug's garage limited? If so, how
+	much space is available at each?}
+
+\textcolor{blue}{A30: {[}No answer provided.{]}}
+
+\textbf{Q31: In what units should we measure it (finished products, boxes,
+	bundles, square feet, or cubic feet)?}
+
+\textcolor{blue}{A31: Storage capacity is not an issue.}
+\textbf{Q32: Shipping Boxes: What sizes are available, what does each cost,
+	what is the minimum order quantity, and which items fit in each box?}
+
+\textcolor{blue}{A32: Small and large. Bought in batches of 20, \$50 for small, \$75
+	for large.}
+
+\textbf{Q33: Do we need any other resources for packaging, such as product
+	boxes, tape, labels, or padding?}
+
+\textcolor{blue}{A33: No.}
+
+\textbf{Q34: Do product bundles require a box that is different from the
+	shipping box?}
+
+\textcolor{blue}{A34: No.}
+
+\textbf{Q35: For which products or sales channels?}
+
+\textcolor{blue}{A35: Only online requires boxes.}
+
+\textbf{Q36: If applicable, tape and other materials: What do they cost, what
+	are their purchase quantities, and how much does each packaged order
+	use?}
+
+\textcolor{blue}{A36: {[}No answer provided.{]}}
+
+\textbf{Q37: How many minutes does packaging take per online order or bundle?
+	Who does it, and is all packaging done at Doug's garage?}
+
+\textcolor{blue}{A37: Doug does it. 5 minutes per end-item.}
+\textbf{Q38: How much can the delivery company carry per trip? Are there
+	limits on the number of trips per day?}
+
+\textcolor{blue}{A38: At most 1 trip each way per day. Infinite capacity per trip.}
+
+\textbf{Q39: What does transportation cost (per trip, load, unit, or
+	distance), and when do you pay?}
+
+\textcolor{blue}{A39: \$30 from garage to studio, \$50 from studio to garage.}
+
+\textbf{Q40: What does the delivery company handle: only
+	garage-to-studio/studio-to-garage transfers, or also supplier pickups,
+	store deliveries, and customer shipments?}
+
+\textcolor{blue}{A40: Only garage-to-studio/studio-to-garage transfers.}
+
+\textbf{Q41: If they handle pickups or deliveries, do timing and cost depend
+	on the locations?}
+
+\textcolor{blue}{A41: {[}No answer provided.{]}}
+
+\textbf{Q42: If they don't handle some of these, who does (Doug, Janey, the
+	supplier, or a separate carrier)? Can Janey help with pickup or
+	drop-off?}
+
+\textcolor{blue}{A42: Only Doug does pickup and drop-off.}
+
+\textbf{Q43: When can transfers happen (morning, afternoon, or night), and how
+	often? How long does travel between Janey's studio and the garage
+	take?}
+
+\textcolor{blue}{A43: Transfer from garage to studio is in the morning, after purchases
+	have been picked up and any deliveries made. Items arrive at the
+	studio before Janey starts work. Transfers from studio to garage
+	happen late at night, after Janey has finished her working day, and
+	arrive at the garage after Doug has finished his working day.}
+
+\textbf{Q44: Which transfer types are same-day and next-day?}
+
+\textcolor{blue}{A44: {[}No answer provided.{]}}
+
+\textbf{Q45: Do online orders need to be shipped separately? If so, what are
+	the shipping costs, who handles shipping, and when do you pay for the
+	shipping?}
+
+\textcolor{blue}{A45: Items are put in boxes, the shipping label is put on, and the
+	boxes are dropped off at a shipping place. There is a shipping place
+	near the vendors from whom Doug purchases, and another near the stores
+	to whom he delivers. He can drop off at either. Shipping is paid by
+	the buyer, and the price shown is Doug's net.}
+
+\textbf{Q46: When do you need to ship products bought online? How many days
+	after?}
+
+\textcolor{blue}{A46: See above.}
+\textbf{Q47: Are the previous bed assembly times still correct: 5 minutes
+	(small), 8 (medium), 12 (large plastic), and 15 (large metal)?}
+
+\textcolor{blue}{A47: Yes.}
+
+\textbf{Q48: Which tasks does Janey perform at her studio, and which does Doug
+	perform at the garage (sewing, serging, assembly, packaging)? Which
+	machines are available to each of them?}
+
+\textcolor{blue}{A48: Janey sews tops. That is all she does. She has a dedicated sewing
+	machine. Doug does everything. He has a dedicated serger.}
+
+\textbf{Q49: Are you prioritizing any of the customers or treating all
+	customer demand equally?}
+
+\textcolor{blue}{A49: Modelers' choice.}
+
+\textbf{Q50: Are you permitted to roll over demand indefinitely or do your
+	customers cancel the unfulfilled order after a certain number of late
+	days?}
+
+\textcolor{blue}{A50: Store and Online demand persist until shipped or end of horizon.}
+\textbf{Q51: What are Janey's hours this week? 8 hours every day? And
+	\$20/hour?}
+
+\textcolor{blue}{A51: Same payment conditions, but can now work up to 10 hours each
+	day, except Wednesday, when she can work up to 4 hours.}
+
+\textbf{Q52: Are you still working 10-hour days, 6 days a week? If you still
+	do pickups and deliveries, do these count toward the 10 hours?}
+
+\textcolor{blue}{A52: Yes and yes.}
+
+\textbf{Q53: Which days are you able to do pickups only, deliveries only, and
+	deliveries and pickups?}
+
+\textcolor{blue}{A53: Whenever it makes economic sense. (See posted code for HW6 for a
+	way to handle this.)}
+
+\textbf{Q54: Is 2 hours per delivery or pickup trip still accurate?}
+
+\textcolor{blue}{A54: Yes.}
+
+\textbf{Q55: Are both Doug and Janey working December 3--8?}
+
+\textcolor{blue}{A55: It is probably best to map the dates to the days of the week in
+	2025\ldots{}}
+
+\textbf{Q56: If the dog show is December 7, are you working that day, or is
+	Grandpa taking the products?}
+
+\textcolor{blue}{A56: Grandpa always takes the products to the dog shows.}
+
+\textbf{Q57: Do the dog show products need to be finished by December 6?}
+
+\textcolor{blue}{A57: Whatever works to get them to the show on the show day.}
+
+\textbf{Q58: Are the original store delivery days still Wednesday and Friday,
+	or has that changed? Which stores need delivery on which days?}
+
+\textcolor{blue}{A58: See above.}
+
+\textbf{Q59: What is the starting cash balance this week?}
+
+\textcolor{blue}{A59: \$400.}
+
+\textbf{Q60: When do you receive payment from stores, online customers, and
+	dog-show sales?}
+
+\textcolor{blue}{A60: Stores, same as before, upon delivery. Online, first thing the
+	morning of the day the order is dropped off. Dog show, not until
+	Grandpa returns after the show (usually 2--3 days).}
+
+\textbf{Q61: Do you still want to start paying yourself a salary? How much,
+	and when should it be paid?}
+
+\textcolor{blue}{A61: Modelers' choice, but it is safe to assume weekly, not daily.}
+
+\subsection*{Skylar}
+\textbf{Q62: The data lists Janey's items as the six tops and the pillow, with
+	no mesh bag. Please confirm she does not make bags, frames or bundles,
+	and does no assembly, packing, pickup or delivery.}
+
+\textcolor{blue}{A62: Bags have been discontinued. Janey only makes pillows and tops.}
+
+\textbf{Q63: Does Janey use the same material amounts as Doug? For example, an
+	LFleeceTop takes 36 in of fleece and 132 in of casing. Can she use the
+	Loops-for-Casing substitute on mesh tops?}
+
+\textcolor{blue}{A63: Loops are gone. The materials are the same regardless of who uses
+	them.}
+
+\textbf{Q64: ``Sew (hr)'' and ``Serge (hr)'' are 24 per day. Is that one sewing
+	machine at the studio and one serger at the garage?}
+
+\textcolor{blue}{A64: yes}
+
+\textbf{Q65: Is there any material at the studio on 3-Dec?}
+
+\textcolor{blue}{A65: no}
+
+\textbf{Q66: Does scrap stay where it was made? If Janey makes small tops, can
+	Doug use that scrap for pillows without moving it?}
+
+\textcolor{blue}{A66: It can be moved if that is advantageous.}
+
+\textbf{Q67: Confirm that everything Janey makes comes back to the garage for
+	Doug's inspection before going to any customer. Does inspection take
+	Doug's time, and how many minutes per item?}
+
+\textcolor{blue}{A67: Everything goes to the studio before going to a customer. Doug
+	doesn't really inspect, so it doesn't take time.}
+
+\textbf{Q68: Can Doug drive things over himself instead? If so, how long does it
+	take him?}
+
+\textcolor{blue}{A68: If you want to add this in, feel free. But note that it is a fourth
+	possible usage of Doug's time. Driving to Janey's and back would take
+	2.5 hours.}
+
+\textbf{Q69: Besides the 10-unit minimum on metal rods, are there other
+	minimums, maximums, volume discounts or setup fees?}
+
+\textcolor{blue}{A69: no}
+
+\textbf{Q70: Only the small quilt bed and small quilt top have Dog Show demand.
+	Should we order only small quilt tops?}
+
+\textcolor{blue}{A70: No, all three sizes.}
+
+\textbf{Q71: Does she deliver to the garage, and does it cost anything? Does she
+	supply her own materials?}
+
+\textcolor{blue}{A71: Yes, she lives next door.}
+
+\textbf{Q72: Are unsold quilt tops worth anything after the show?}
+
+\textcolor{blue}{A72: Maybe they could be used next week in beds or at another show.}
+
+\textbf{Q73: What box sizes are there, and which products and bundles go in
+	each? What's the cost, order quantity, lead time and on-hand amount?}
+
+\textcolor{blue}{A73: Large and small. Anything with a large frame requires a large box.
+	Anything else fits in a small box.}
+
+\textbf{Q74: Does the 10-hour daily cap include driving, packing and inspection?
+	Is Doug's rate still \$5/hr?}
+
+\textcolor{blue}{A74: the 10 hour cap applies. The \$5/hour is a modeling artifact to
+	make Doug's time cheaper than Janey's time so that he won't pay her and
+	sit idle.}
+
+\textbf{Q75: Is starting cash still \$2000? Is there an end-of-week cash
+	minimum?}
+
+\textcolor{blue}{A75: No end of week minimum, but for some reason he has not explained,
+	he has only \$400 to start the week.}
+
+\textbf{Q76: There's no mesh bag demand anywhere. Are bags discontinued?}
+
+\textcolor{blue}{A76: Bags are discontinued.}
+
+\textbf{Q77: The store pillow price dropped to \$5 (it was \$10). Is that
+	correct?}
+
+\textcolor{blue}{A77: Yes. He thinks it will help him get rid of fleece scraps. He
+	doesn't understand optimization.}
+
+\textbf{Q78: Does the courier run every day? Is it paid on the day of the trip
+	or billed later?}
+
+\textcolor{blue}{A78: Any day that it is paid, it will run. In whatever direction(s)
+	requested.}
+
+\textbf{Q79: Fabric is now in yards, while the BOM uses inches (36 in per large
+	top). Are the BOM quantities still in inches?}
+
+\textcolor{blue}{A79: Usage is in inches, purchasing and perhaps inventory is in yards.
+	Converting units is annoying but necessary.}
+
+\textbf{Q80: When are suppliers paid: at order or on delivery?}
+
+\textcolor{blue}{A80: For those that ship, at order. For those from whom Doug picks up,
+	at pickup.}
+
+\textbf{Q81: When is online revenue received? Can online orders ship late?}
+
+\textcolor{blue}{A81: Orders can ship late. Funds are received in the morning of the day
+	he packs the box with the item (part of the reason he needs a plan, so
+	that he knows when to make the charge).}
+
+\textbf{Q82: The horizon is 3--8 Dec, with store demand on 8-Dec but no online
+	demand that day. Is 8-Dec a normal working day for Doug, Janey and the
+	courier?}
+
+\textcolor{blue}{A82: Use 2025 calendar. Anyone can work any day. And they may need to
+	work 6 days to catch up.}
+
+\subsection*{Sulenur}
+\textbf{Q83: What is courier charge? I will assume there is no any trip limits
+	or capacity.}
+
+\textcolor{blue}{A83: 30 USD for Janey to Doug, 59 USD for Doug to Janey per van trip. A
+	van has infinite capacity.}
+
+\textbf{Q84: I will assume each product uses the same-sized box. Do we have any
+	starting box stock? What is the price of boxes?}
+
+\textcolor{blue}{A84: You have 10 small boxes and 12 large boxes.}
+
+\subsection*{Jiahui}
+\textbf{Q85: Does each unit sold online require one box?}
+
+\textcolor{blue}{A85: Yes}
+
+\textbf{Q86: Are beds shipped assembled or as kits?}
+
+\textcolor{blue}{A86: Kits}
+
+\textbf{Q87: If they are kits, what preparation or assembly must still be done
+	at the garage?}
+
+\textcolor{blue}{A87: Tops made, kit items boxed. Takes 5 minutes to put in box}
+
+\textbf{Q88: so, which products fit in each size, and how many units can each
+	box hold?}
+
+\textcolor{blue}{A88: A box holds one ``end item -- the thing in the demand''. Anything
+	with a 36 inch rod requires a large box. All other items can fit in a
+	small box}
+
+\textbf{Q89: Can a named bundle fit in one box?}
+
+\textcolor{blue}{A89: Yes}
+
+\textbf{Q90: Can separately listed items share a box?}
+
+\textcolor{blue}{A90: No}
+
+\textbf{Q91: Where can boxes be purchased, and what are their prices, purchase
+	batch sizes, minimum order quantities, and delivery lead times? Please
+	also give any purchase limits, fixed or delivery charges, payment terms,
+	and delivery destinations.}
+
+\textcolor{blue}{A91: There is a box supplier located near the other suppliers. Order
+	quantity (batch) is 20. Small is \$50 per batch; large is \$75 per
+	batch.}
+
+\textbf{Q92: What shipping lead times or dispatch deadlines apply to online
+	orders? Can an order be shipped after the day on which its demand
+	appears?}
+
+\textcolor{blue}{A92: Online orders need to be dropped off for shipping. There are two
+	dropoff locations. One is near the suppliers. The other is near the pet
+	supply stores. Either can be visited on a trip (pick up, drop off) with
+	no additional time.}
+
+\textbf{Q93: Which materials are available from each new supplier? What are the
+	price, purchase batch size, minimum order quantity, and any maximum
+	purchase quantity for each supplier--material combination?}
+
+\textcolor{blue}{A93: A fabric bundle which is 30 yards fleece 30 yards mesh 200 yards
+	casing. A metal bundle which is 10 each 30, 36 rods, 20 legs, for 200.
+	For both, batch size is 1.}
+
+\textbf{Q94: Are the previous suppliers still available?}
+
+\textcolor{blue}{A94: Yes}
+
+\textbf{Q95: Can suppliers deliver directly to Janey's studio, or must all
+	purchases first arrive at the garage?}
+
+\textcolor{blue}{A95: Only the fabric bundle.}
+
+\textbf{Q96: Which suppliers require pickup instead of delivery, and what
+	charges and Doug time apply?}
+
+\textcolor{blue}{A96: All others require pickup}
+
+\textbf{Q97: Can one pickup collect purchases from several suppliers?}
+
+\textcolor{blue}{A97: Yes, as in all previous weeks}
+
+\textbf{Q98: For each supplier, what order and delivery days and lead times
+	apply, and when is payment due relative to ordering and delivery,
+	including any deposit and remaining balance?}
+
+\textcolor{blue}{A98: change from HW 7. See posted code for best way to handle these
+	requirements}
+
+\textbf{Q99: What is the transportation cost in each direction?}
+
+\textcolor{blue}{A99: \$30 from studio to garage. \$50 from garage to studio.}
+
+\textbf{Q100: Are there daily or round-trip rates when both directions are used,
+	and when must the courier be paid?}
+
+\textcolor{blue}{A100: No}
+
+\textbf{Q101: Can different materials and products share one trip?}
+
+\textcolor{blue}{A101: Yes}
+
+\textbf{Q102: On which days does the courier operate, and is there also an
+	overall trip limit across both directions?}
+
+\textcolor{blue}{A102: Whenever paid for (that morning)}
+
+\textbf{Q103: Which goods are accepted, and may raw-material batches be split
+	for transport?}
+
+\textcolor{blue}{A103: No constraints}
+
+\textbf{Q104: And can completed items returned to the garage be inspected and
+	shipped that day?}
+
+\textcolor{blue}{A104: No.~It is picked up after Janey ends her working day and arrives
+	at Doug's after he has finished his working day. It is only available
+	for his use the following morning.}
+
+\textbf{Q105: Can material be delivered, sewn, and returned all on the same day?}
+
+\textcolor{blue}{A105: Yes, but not shipped.}
+
+\textbf{Q106: Do loading, unloading, or arranging courier pickups require Doug's
+	or Janey's time? If so, how much?}
+
+\textcolor{blue}{A106: No}
+
+\textbf{Q107: Does the daily supply of 24 hours for Sew and Serge represent
+	machine availability only?}
+
+\textcolor{blue}{A107: Yes. and operator is required for each piece of equipment}
+
+\textbf{Q108: What is the purchase price for each size of the quilted top made
+	by the seamstress? Are there any fixed order charges?}
+
+\textcolor{blue}{A108: \$15 for small, \$25 for medium, \$35 for large. No other costs}
+
+\textbf{Q109: Are there batch-size requirements, or daily/total production
+	limits for the seamstress?}
+
+\textcolor{blue}{A109: 5 of each size (and no substitution)}
+
+\textbf{Q110: What additional labor, machine time, inspection, or packaging is
+	required for quilted products? Does the quilt bed use the standard
+	same-size frame and assembly process, especially the small quilt bed
+	listed in the spreadsheet? If not, please specify its components and
+	required times.}
+
+\textcolor{blue}{A110: Standard frames. Same attach (or packing) time as fleece.}
+
+\textbf{Q111: For the dog-show trial, are any quilted products required in
+	particular quantities, or should we treat them as optional sales
+	opportunities like the other listed demand?}
+
+\textcolor{blue}{A111: All demand represents a sales opportunity.}
+
+\textbf{Q112: Are bundles assembled from the same inventory used for individual
+	sales?}
+
+\textcolor{blue}{A112: Yes}
 
 \end{document}

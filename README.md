@@ -8,10 +8,13 @@ on our own and does not go here.
 
 ## What we hand in
 
-- **Canvas:** the converged model, data and anything needed to rerun it, plus short run instructions.
+- **Canvas:** one folder, and nothing else. `models/Instruction_to_run.md`, plus these files from
+  `models/lawrence-revised/`: `business.mod`, `HW10.mod`, `HW10.dat`, `load.run`, `HW10.run`, `HW10report.run`,
+  `solve_tiny.run`.
+  Run `ampl HW10.run` in that folder.
 - **Gradescope:** a client-ready PDF with the purchase plan, worker schedule, shipment and delivery plan, production
   plan, and revenue, cost and profit. Final run with tight gap settings and up to 15 minutes of solve time.
-- **Gradescope:** a short note on the differences we found and the changes we made.
+- **Gradescope:** a short note on the differences we found and the changes we made. The Q&A is included in that PDF.
 
 ## Folders
 

@@ -1,25 +1,25 @@
 # Business tables. The loader turns these into operations. Amounts stay in the
-# unit on the row; the loader converts yards to inches and hours to minutes. [S42]
+# unit on the row; the loader converts yards to inches and hours to minutes.
 
-set TIME ordered;                                          # the six dates, Wednesday through Monday [S1, S2]
-param opening_cash >= 0;                                   # [S6]
+set TIME ordered;                                          # the six dates, Wednesday through Monday
+param opening_cash >= 0;
 param decay >= 0, < 1;                                     # steering only, not cash
-param pickup_hours >= 0;                                   # [S18]
-param dropoff_hours >= 0;                                  # [S18]
-param default_location symbolic;                           # the garage [S62]
-param online_shared_trips binary default 0;                # an online box may ride either trip [S63]
-param package_minutes >= 0 default 0;                      # [S55]
+param pickup_hours >= 0;
+param dropoff_hours >= 0;
+param default_location symbolic;                           # the garage
+param online_shared_trips binary default 0;                # an online box may ride either trip
+param package_minutes >= 0 default 0;
 param package_worker symbolic default '';
-param studio_drive_hours >= 0 default 0;                   # 2.5 hours a ride; 0 leaves the drive out [S66]
+param studio_drive_hours >= 0 default 0;                   # 2.5 hours a ride; 0 leaves the drive out
 param studio_drive_worker symbolic default '';
 param tiny_label symbolic default '';                      # set by a tiny data file; blank on the week
 
 set CUSTOMERS;
-set NO_LATE within CUSTOMERS default {};                   # the dog show [S4]
+set NO_LATE within CUSTOMERS default {};                   # the dog show
 set DELIVERED within CUSTOMERS default {};                 # store ships need the delivery
-set SHARED_POOL default {};                                # Doug does both trips [S21]
-set SMALL_BOX default {};                                  # online items with no 36-inch rod [S53]
-param payment_offset {CUSTOMERS} integer >= 0 default 1;   # store 1, online 0, show 3 [S8, S9, S11]
+set SHARED_POOL default {};                                # Doug does both trips
+set SMALL_BOX default {};                                  # online items with no 36-inch rod
+param payment_offset {CUSTOMERS} integer >= 0 default 1;   # store 1, online 0, show 2
 
 set WORKERS;
 param worker_unit {WORKERS} symbolic;

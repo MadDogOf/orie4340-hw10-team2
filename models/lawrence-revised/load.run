@@ -22,7 +22,7 @@ set UNITS :=
     union (setof {(it, uses) in BILL} bill_unit[it, uses])
     union (setof {(it, usual, alt) in SUBS} sub_unit[it, usual, alt])
     union (setof {(recipe, item) in RECIPE_OUT} recipe_unit[recipe, item]);
-# A yard is 36 inches. An hour is 60 minutes. [S42]
+# A yard is 36 inches. An hour is 60 minutes.
 param to_base {unit in UNITS} :=
     if unit == 'hr' || unit == 'hour' || unit == 'hours' then 60
     else if unit == 'yd' || unit == 'yard' || unit == 'yards' then 36
@@ -82,7 +82,7 @@ param pay_lag; param active_today; param bound; param slot_cap; param finished; 
 param seen; param orderable; param target; param posts; param past;
 
 # Opening stock is the sheet, at the garage unless the row names a place.
-# Nothing here puts stock at the studio, so the studio starts empty. [S34, S71]
+# Nothing here puts stock at the studio, so the studio starts empty.
 for {i in ITEMS} {
     let place := if supply_location[i] != '' then supply_location[i] else default_location;
     let stock := if place != '' then place & '::' & i else i;
@@ -107,7 +107,7 @@ param order_lead {ORDER_NAME} default 0;
 
 # Hired time is a purchase of minutes. Doug's wage is the pay on his row, which is 0,
 # so his hours are not cash. Janey's pay, her 4-hour minimum, and the short Wednesday
-# are her row. [S13, S14, S15, S16, S22]
+# are her row.
 for {w in WORKERS} {
     let RES := RES union {w};
     let base_of[w] := w;
@@ -123,7 +123,7 @@ for {w in WORKERS} {
 }
 
 # Prices and batches stay on the row. A shipping charge means the supplier delivers;
-# every other purchase needs the pickup and is paid that morning. [S35, S36, S37]
+# every other purchase needs the pickup and is paid that morning.
 for {i in BOUGHT} {
     let place := if supply_location[i] != '' then supply_location[i] else default_location;
     let stock := if place != '' then place & '::' & i else i;
@@ -139,7 +139,7 @@ for {i in BOUGHT} {
 
 # The bill is the HW4 counts, already in the table's unit. The place is where that
 # item is made. A machine is consumed only on the labor line, for the same minutes
-# as the worker. Mesh uses casing; loops are not in the bill. [S23, S25, S26, S28, S33, S73]
+# as the worker. Mesh uses casing; loops are not in the bill.
 set RAW_USE dimen 2 default {};
 param raw_qty {RAW_USE} default 0;
 for {(it, uses) in BILL} {
@@ -190,7 +190,7 @@ for {(it, usual, alt) in SUBS} {
 # A recipe is one purchase that yields several goods. The fabric bundle may be
 # delivered to the garage or to the studio, and it is not picked up. Quilt tops
 # are paid on the order day and arrive after their lead, within the daily cap.
-# The metal bundle is extra rods and legs; the separate rod rows stay. [S40, S41, S46, S77]
+# The metal bundle is extra rods and legs; the separate rod rows stay.
 for {recipe in RECIPES} {
     let place := if recipe_place[recipe] != '' then recipe_place[recipe] else default_location;
     let ORDER_NAME := ORDER_NAME union {recipe};
@@ -234,7 +234,7 @@ for {recipe in RECIPES} {
 
 # An online bed is boxed as a kit: the pack list, not the assembled bed. One sold
 # unit is one box. A 36-inch rod takes the large box, and a large box may fill a
-# small slot. Packing is 5 minutes at the garage. Store beds are not boxed. [S51, S53, S54, S55, S75, S76]
+# small slot. Packing is 5 minutes at the garage. Store beds are not boxed.
 set ONLINE := setof {(c, i) in ORDERS: c == 'online' || c == 'Online'} i;
 param small_name symbolic;
 param large_name symbolic;
@@ -284,7 +284,7 @@ param alpha_value :=
 # One operation: record its recipe. kind is integer (1), binary (2), or continuous (0).
 param op_kind {OPS} default 0;
 
-# A purchase that would arrive after Monday has cap 0. [S37, S46]
+# A purchase that would arrive after Monday has cap 0.
 # An unlimited order cannot cost more than the opening cash plus every sheet dollar.
 param buy_cap {name in ORDER_NAME, t in TIME} =
     if ord(t, TIME) - 1 + order_lead[name] >= card(TIME) then 0
@@ -316,7 +316,7 @@ for {name in ORDER_NAME: sum {t in TIME: buy_cap[name, t] > 0} 1 > 0} {
 
 # One make at the bill's place. Janey sewing the same top is a second make, at the studio.
 # The machine minutes equal her minutes or Doug's. A bundle has no assembly minutes
-# because its bill has none. Making itself is not charged. [S23, S25, S26, S30]
+# because its bill has none. Making itself is not charged.
 for {product in PRODS} {
     let worker := '';
     let minutes := 0;
@@ -400,7 +400,7 @@ for {product in PRODS} {
 
 # One 2-hour pickup and one 2-hour delivery, both on Doug's hours, and only he drives them.
 # The pickup is before the morning van. A picked-up purchase needs the pickup.
-# A morning online box needs it too, and that box alone is enough to send the truck. [S17, S18, S19, S20, S21, S63]
+# A morning online box needs it too, and that box alone is enough to send the truck.
 if card(SHARED_POOL) > 0 then {
     let RES := RES union {'PickupTripSlot', 'DeliveryTripSlot'};
     let OPS := OPS union {'PickupTrip'};
@@ -458,7 +458,7 @@ if card(SHARED_POOL) > 0 then {
 }
 
 # An online small item takes one slot. The slot is a small box or a large box.
-# The week starts with the boxes on the sheet, and more are the box purchases. [S52, S54]
+# The week starts with the boxes on the sheet, and more are the box purchases.
 set SLOT_FILL dimen 2 := {('UseSmallBox', small_name), ('UseLargeBox', large_name)};
 if small_name != '' && large_name != '' && card({i in ONLINE: i in SMALL_BOX}) > 0 then {
     let RES := RES union {small_name, large_name, 'BoxSlot'};
@@ -481,19 +481,19 @@ if small_name != '' && large_name != '' && card({i in ONLINE: i in SMALL_BOX}) >
     }
 }
 
-# Offset 0 leaves in the morning, after the pickup, and Janey may use it today. [S59, S65]
-# A later offset leaves at night. Doug may use it the next morning, not today. [S60]
-# The morning load may include that morning's pickup, not a good made later today. [S79]
+# Offset 0 leaves in the morning, after the pickup, and Janey may use it today.
+# A later offset leaves at night. Doug may use it the next morning, not today.
+# The morning load may include that morning's pickup, not a good made later today.
 # The night load may include today's sewing. Fleece, mesh, casing, fleece scrap,
-# and a pillow may come home. Mesh scrap has nothing to be made into. [S68, S69, S84]
+# and a pillow may come home. Mesh scrap has nothing to be made into.
 # Doug may drive the morning round trip, the afternoon round trip, or both.
 # Each ride is his 2.5 hours, and either may be skipped. Hours of 0, or no
-# driver, leaves the drive out. [S66]
+# driver, leaves the drive out.
 # The afternoon outbound arrives the next morning, so Janey cannot use it today.
-# The courier does not make the morning return. [S78, S79, S80]
-# No van on Monday except that morning return: an outbound load could not be sold. [optimization]
+# The courier does not make the morning return.
+# No van on Monday except that morning return: an outbound load could not be sold.
 # One paid trip each way per day, no load limit, no round-trip discount. A courier
-# trip or a drive cannot run empty. The two prices are the open assumption. [S58, S61, O8]
+# trip or a drive cannot run empty. The two prices are the open assumption.
 set VAN := {t in TIME: ord(t, TIME) < card(TIME)};
 param drive_on := if studio_drive_worker != '' && studio_drive_hours > 0 then 1 else 0;
 for {rule in TRANSFERS} {
@@ -526,7 +526,7 @@ for {rule in TRANSFERS} {
         let TRIG := TRIG union {(opname, trip)};
         let GRP := GRP union {(trip, opname)};
         if transfer_offset[rule] = 0 then {
-            # Already at the garage, or bought on this morning's pickup. [S65, S79]
+            # Already at the garage, or bought on this morning's pickup.
             let PBUY := PBUY union {(opname, origin_res)};
             if drive_on = 1 then {
                 let TRIG := TRIG union {(opname, 'DriveMorning')};
@@ -588,7 +588,7 @@ if drive_on = 1 then {
 }
 
 # Orders received through each morning. Nothing ships before its order date, because
-# that demand has not been supplied yet. The show ships only on 7 December. [S4, S70]
+# that demand has not been supplied yet. The show ships only on 7 December.
 param through {(c, i) in ORDERS, t in TIME} =
     sum {s in TIME: ord(s, TIME) <= ord(t, TIME)} orders[c, i, s];
 set BOX_KIND dimen 2 := {('Small', small_name), ('Large', large_name)};
@@ -597,9 +597,9 @@ set OPEN default {};
 # One ship per order. The day only sets whether it is open and its bound.
 # Store cash is the next morning. Online cash is the morning the box leaves.
 # The show check arrives after Monday, so it is a receivable and cannot be spent.
-# There is no separate show fee. [S8, S9, S11, S12]
+# There is no separate show fee.
 # A morning online box holds goods finished before this morning, including a box
-# packed earlier. A late box can hold today's work and goes on the delivery. [S10, S63, S64, S65]
+# packed earlier. A late box can hold today's work and goes on the delivery.
 for {(c, item) in ORDERS} {
     let demand_name := 'Demand::' & c & '::' & item;
     let RES := RES union {demand_name};
@@ -752,7 +752,7 @@ for {(c, item) in ORDERS: c not in NO_LATE}
 # A made good is not carried on Monday: it starts at zero and has no salvage.
 # An unsold quilt top is raw, so it may be held through Monday. Leftover fleece
 # is not sold at the old yard price. Scrap of a purchased raw cannot exceed
-# what has arrived. Idle time soaks up a worker's unused minutes. [S39, S50, S72]
+# what has arrived. Idle time soaks up a worker's unused minutes.
 set MAT :=
     (setof {i in ITEMS}
         (if supply_location[i] != '' then supply_location[i] else default_location) & '::' & i)
@@ -842,7 +842,7 @@ for {r in CAPACITY} {
 }
 
 # The week starts with the opening cash. Nothing has to be left on Monday night.
-# Wallet and the penalty account carry overnight. CashOut is the cash at settlement. [S6, S7]
+# Wallet and the penalty account carry overnight. CashOut is the cash at settlement.
 let RES := RES union {'Money', 'Penalty'};
 let OPS := OPS union {'Wallet', 'CarryPenalty', 'CashOut', 'PenaltyOut'};
 let CASHOPS := CASHOPS union {'Wallet', 'CashOut'};
@@ -861,7 +861,7 @@ for {t in TIME} {
 }
 
 # An output that lands on a later morning arrives then. Money past Monday,
-# including the show check, becomes a receivable collected at settlement. [S11]
+# including the show check, becomes a receivable collected at settlement.
 set ARR dimen 4 default {};
 param arr_qty {ARR} default 0;
 for {(oper, resource) in PROD, t in TIME: (oper, t) in ACT} {

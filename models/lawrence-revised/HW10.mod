@@ -10,16 +10,16 @@ param big_m {(t, o) in ACTIVE} :=
     if op_max[t, o] < Infinity then op_max[t, o] else indicator_M;
 
 var Execute {(t, o) in ACTIVE} integer >= 0, <= op_max[t, o];
-# A minimum above 1 (Janey's 4 hours, a rod minimum, a quilt order) needs a switch. [S15, S38, S46]
+# A minimum above 1 (Janey's 4 hours, a rod minimum, a quilt order) needs a switch.
 var Used {(t, o) in ACTIVE: op_min[o] > 1} binary;
 var ObjectivePenalty >= 0;
 
-# Cash at settlement, minus the steering tie-break. Reported profit is the cash. [S6, S7, S82]
+# Cash at settlement, minus the steering tie-break. The report prints sheet profit separately.
 maximize Value:
     Execute[last(HORIZON), cashout_op] - ObjectivePenalty;
 
 # Used this morning = on hand + what earlier operations produced for this morning.
-# Money cannot be spent before it arrives, so the balance stays at least 0. [S81]
+# Money cannot be spent before it arrives, so the balance stays at least 0.
 subject to Balance {r in RESOURCE, t in HORIZON}:
     sum {(t, o) in ACTIVE: (o, r) in BOR} usage[o, r] * Execute[t, o]
     = supply[r, t]
@@ -33,21 +33,21 @@ subject to Minimum {(t, o) in ACTIVE: op_min[o] > 1}:
     Execute[t, o] >= op_min[o] * Used[t, o];
 
 # A transfer needs its courier or its drive. A morning online box needs the pickup.
-# A store ship or a late online box needs the delivery. [S19, S61, S63]
+# A store ship or a late online box needs the delivery.
 subject to NeedsTrigger {(t, o) in ACTIVE: card {g in OPERATIONS: (o, g) in ACTIVATION} > 0}:
     Execute[t, o]
     <= big_m[t, o]
        * sum {g in OPERATIONS: (o, g) in ACTIVATION and (t, g) in ACTIVE} Execute[t, g];
 
 # A courier trip or a drive cannot run with nothing on it. The pickup runs for a
-# purchase or a morning online box. The delivery runs for a store ship or a late box. [S58, S61, S63]
+# purchase or a morning online box. The delivery runs for a store ship or a late box.
 subject to NoEmptyTrigger {(t, g) in ACTIVE:
         card {m in OPERATIONS: (g, m) in ACT_GROUP and (t, m) in ACTIVE} > 0}:
     Execute[t, g]
     <= sum {m in OPERATIONS: (g, m) in ACT_GROUP and (t, m) in ACTIVE} Execute[t, m];
 
 # Morning return, and a box packed for the morning van: only goods from an earlier morning.
-# Every such use shares that stock. A same-day make or a same-day purchase does not count. [S10, S65, S79]
+# Every such use shares that stock. A same-day make or a same-day purchase does not count.
 subject to AlreadyHere {r in RESOURCE, t in OP_TIME: card {(o, r) in PRIOR: (t, o) in ACTIVE} > 0}:
     sum {(t, o) in ACTIVE: (o, r) in PRIOR}
         (if (o, r) in BOR then usage[o, r] else 1) * Execute[t, o]
@@ -57,7 +57,7 @@ subject to AlreadyHere {r in RESOURCE, t in OP_TIME: card {(o, r) in PRIOR: (t, 
 
 # Morning outbound: earlier goods, plus a purchase picked up this morning.
 # Every morning use of the part shares that stock, including a box, which still
-# cannot take the pickup. [S20, S59, S65, S79]
+# cannot take the pickup.
 subject to MorningCargo {r in RESOURCE, t in OP_TIME: card {(o, r) in PRIOR_BUY: (t, o) in ACTIVE} > 0}:
     sum {(t, o) in ACTIVE: (o, r) in PRIOR union PRIOR_BUY}
         (if (o, r) in BOR then usage[o, r] else 1) * Execute[t, o]
@@ -68,13 +68,13 @@ subject to MorningCargo {r in RESOURCE, t in OP_TIME: card {(o, r) in PRIOR_BUY:
               and ord(s, HORIZON) = ord(t, HORIZON) and match(src, 'Acquire::') = 1}
            arrival_qty[r, t, src, s] * Execute[s, src];
 
-# Scrap of a purchased raw cannot exceed the amount that has arrived. [S39]
+# Scrap of a purchased raw cannot exceed the amount that has arrived.
 subject to Cumulative {(o, t) in CUM}:
     sum {(s, o) in ACTIVE: s in OP_TIME and ord(s, OP_TIME) <= ord(t, OP_TIME)} Execute[s, o]
     <= cum_max[o, t];
 
 # The tie-break is the decayed revenue plus a charge on the penalty account.
-# It is not part of reported profit. Wallet, CashOut, and the receivable are not steered. [S82]
+# It is not part of reported profit. Wallet, CashOut, and the receivable are not steered.
 subject to PenaltyDef:
     ObjectivePenalty
     = (alpha / 0.5) * Execute[last(HORIZON), penaltyout_op]

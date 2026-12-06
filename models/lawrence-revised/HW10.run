@@ -11,4 +11,3 @@ let {(t, o) in ACTIVE: o not in INTEGER_OPS} Execute[t, o].relax := 1;
 solve;
 display solve_result, Value, Value.bestbound;
 include HW10report.run;
-include write_sol.run;

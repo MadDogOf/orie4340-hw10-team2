@@ -4,7 +4,7 @@ The goal is one model that every teammate agrees on, built from the same rules a
 
 ## What is the standard
 
-1. `notes/model-spec.md` (statements S1-S80) is the definition of a correct model. Cite the S number when you encode a
+1. `notes/model-spec.md` (statements S1-S84) is the definition of a correct model. Cite the S number when you encode a
    rule. If the spec is silent or wrong, do not quietly pick a reading: add it to `notes/spec_review.md` and raise it
    with the team. Change the spec only after the team agrees.
 2. `notes/questions-and-answers.md` holds Doug's numbered answers. The HW 9 sheet and letter come next. An earlier
@@ -25,7 +25,8 @@ The goal is one model that every teammate agrees on, built from the same rules a
 
 ```
 models/<name>/   each person's HW 9 model as handed in; do not edit someone else's folder
-notes/           spec, Doug's answers, spec_review.md, adjustments.md (what changed and why, newest at the bottom)
+notes/           spec, Doug's answers, spec_review.md
+models/arka-hw10/adjustments.md   what changed and why, newest at the bottom
 tests/           tiny cases with the hand answer written first, same set and parameter names for every model
 final/           the converged model, data, run file and results
 ```
@@ -37,7 +38,7 @@ row by row. `kind` is BUY, MAKE, SHIP, PACK, MOVE, TRIP, JANEY, CASH or PROFIT; 
 `where` is Garage/Studio (MAKE, BUY), Store/Online/DogShow (SHIP), G2S/S2G (MOVE). Only nonzero rows.
 
 Order of work: equitability off, same data, tiny tests agree, then full data, then skinny versions where the full data
-still disagrees. Record every fix in `notes/adjustments.md`.
+still disagrees. Record every fix in `models/arka-hw10/adjustments.md`.
 
 ## Do not
 
@@ -65,3 +66,4 @@ whenever they push.
   feasible in our model at $7,710: same revenue, purchases and Janey hours; his steering objective sends Janey in on
   Wednesday and two more courier returns ($260 vs $160). `HW10.run` warm-starts from `HW10_start.run` and also saves
   `HW10_solution.json`. What changed and why: `models/arka-hw10/adjustments.md`.
+- 2026-12-06 17:55 Lawrence: both saved weeks are sheet profit $7,809, same purchases, Janey Thu 10 / Fri 10 / Sat 9 / Sun 8, courier $160, drive unused. Dawn stock is one shared pool, and a pickup may run for an online box. The tie-break is on the objective only. Canvas is `models/Instruction_to_run.md` plus `business.mod`, `HW10.mod`, `HW10.dat`, `load.run`, `HW10.run`, `HW10report.run`, `solve_tiny.run`. Source tags are out of those files, and `HW10.run` no longer writes the solution JSON.

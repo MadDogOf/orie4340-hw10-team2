@@ -7,7 +7,7 @@ param default_location := 'Garage';
 param online_shared_trips := 1;
 param package_minutes := 5;
 param package_worker := 'Doug';
-param studio_drive_hours := 2.5;  # 150 minutes, morning or afternoon; either ride may be skipped [S66]
+param studio_drive_hours := 2.5;  # 150 minutes, morning or afternoon; either ride may be skipped
 param studio_drive_worker := 'Doug';
 set CUSTOMERS :=
   'Store'
@@ -33,7 +33,7 @@ set SMALL_BOX :=
 param payment_offset :=
   'Store' 1
   'online' 0
-  'dog show' 2          # Sunday's check still lands after Monday [S11]
+  'dog show' 2          # Sunday's check still lands after Monday
 ;
 set WORKERS :=
   'Doug'

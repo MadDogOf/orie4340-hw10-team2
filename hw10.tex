@@ -147,16 +147,16 @@ This approach is not required. It has been effective.
 		Our first step was to compile all of the questions we asked, to see what information we missed on a group by group basis. The completed Q\&A document is attached. Important structural changes our models did not agree on are as follows.
 
 		\begin{enumerate}
-			\item One of us asked if Doug did not want to pay couriers. We learned he could make a 2.5\,hr drive to Janey as an alternative. We added this feature.
-			\item A metal bundle exists and was added.
-			\item We are choosing not to pay Doug.
-			\item We discovered Doug was able to deliver online orders before making them. We fixed this bug.
-			\item Items that are shipped are not assembled; they are shipped as kits. This saves Doug some assembly time.
-			\item We implemented the idea that if an item can fit in a small box, it can also fit in a large box.
-			\item The seamstress has some minimum and maximum amount that she can work.
+			\item One of us asked if Doug did not want to pay couriers. We learned he could make a 2.5\,hr drive to Janey as an alternative, and that either ride may be skipped. We added the drive. The saved week pays the courier, \$30 from the garage to the studio and \$50 back, and leaves the drive unused.
+			\item A metal bundle exists and was added: ten 30-inch rods, ten 36-inch rods, and twenty legs, for \$200.
+			\item Doug is unpaid. A \$5 an hour term some models used is a tie-break inside the objective, and it does not leave the cash account.
+			\item A box on the morning pickup may hold only goods finished before that morning. A box dropped later the same day may be packed after the bed is made. We fixed the morning case.
+			\item An online bed ships as a kit: the frame parts and the top, boxed, with no assembly. A store bed and a show bed are assembled. The kit saves Doug the assembly time on the online beds.
+			\item A 36-inch rod needs the large box. Anything else may use the small box, and the large box may hold it too.
+			\item On a day Janey comes she works at least 4 hours. Wednesday is at most 4 hours, and every other day is at most 10.
 		\end{enumerate}
 
-		After these changes, the models buy the same materials, hire Janey for the same hours, and report the same sheet profit, \$7{,}809. A few large store beds are finished on Saturday in one plan and on Monday in the other. The money does not change.
+		After these changes, the models buy the same materials, hire Janey for the same hours, and report the same sheet profit, \$7{,}809. A few large store beds are finished on Saturday in one plan and on Monday in the other. The money does not change. Both searches stopped with a gap of about 2\%, so this is the best plan we found.
 
 		\paragraph{Use of AI.}
 		We used AI to help see if there were other minor changes. We also used AI to help implement the structural changes from the new Q\&A document and to combine elements of each other's models that we thought were useful. For example, Lawrence had a ``warm start'' file to speed up solution time over repeated trials, and Skylar had a ``report'' file that made creating a business plan for Doug easier.

@@ -70,3 +70,7 @@ whenever they push.
   sum every morning use of a resource (S65); a morning online box alone may send the pickup (S63). Solves to $7,809,
   bound $7,816, same money as `models/arka-hw10/`; 0 violations in our checker and the blind model; our plan is
   feasible in it. His $7,710 was a time-limit stop, not the steering. Two new tinies (F, G) catch the two row bugs.
+- 2026-12-05 19:05 Arka (branch `arka/ops-fixes`): `notes/lawrence_review.md`, a review of `models/lawrence-revised/`
+  on main (f394229). The plan is right ($7,809, replays with 0 violations). Must fix: decay 0.02 and the penalty weight
+  change the plan (tinies show it trading away profit; change 1 on this branch fixes both), mipgap 0, the JSON labels
+  Value as objective/bound, and the report's end-of-week cash counts checks that land after Monday.

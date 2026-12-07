@@ -9,6 +9,7 @@
 \RequirePackage{xcolor}
 \RequirePackage{fancyhdr}
 \RequirePackage{scrextend}
+\RequirePackage{graphicx}
 \RequirePackage{hyperref}
 
 \pagestyle{fancy}
@@ -129,15 +130,37 @@ This approach is not required. It has been effective.
 	A pdf with your final results, presented in a nice format for sharing with a client: a purchase plan, a worker schedule, a shipment and delivery plan, and a production plan, along with revenue, cost, and profit. For this final run, set the optimality criteria to small values and give the solver up to 15 minutes on the fastest available computer. This goes in Gradescope.
 
 	\begin{solution}
-	The plan generates **13969 USD in revenue** and **7809 USD in profit**. Total operating costs are **6160 USD**, including 5260 USD for materials, 740 USD for Janey’s labor, and 160 USD for courier services. The week ends with **664 USD in cash on hand** and **7545 USD in pending customer payments**.
+		The plan generates \textbf{13969 USD in revenue} and \textbf{7809 USD in profit}. Total operating costs are \textbf{6160 USD}, including 5260 USD for materials, 740 USD for Janey's labor, and 160 USD for courier services. The week ends with \textbf{664 USD in cash on hand} and \textbf{7545 USD in pending customer payments}.
 
-Doug is scheduled for **60 hours**, including garage work, three supplier pickups, and three delivery trips. Janey is scheduled for **37 paid hours** at the studio.
+		Doug is scheduled for \textbf{60 hours}, including garage work, three supplier pickups, and three delivery trips. Janey is scheduled for \textbf{37 paid hours} at the studio.
 
-The plan ships **177 units to stores**, **42 units to online customers**, and **65 units to the Dog Show**, meeting all Dog Show demand.
+		The plan ships \textbf{177 units to stores}, \textbf{42 units to online customers}, and \textbf{65 units to the Dog Show}, meeting all Dog Show demand.
 
-The solver stopped at a limit with a best feasible objective of 7409.10 and a best bound of 7530.64, leaving a relative gap of 1.64%.
+		The solver stopped at a limit with a best feasible objective of 7409.10 and a best bound of 7530.64, leaving a relative gap of 1.64\%.
 
-The detailed plan is given in the Excel sheet as attached. 
+		The eight tabs of the operating plan follow.
+
+		\newcommand{\planfig}[2]{%
+			\clearpage
+			\vspace*{\fill}%
+			\noindent\makebox[\linewidth][c]{%
+				\begin{minipage}{\linewidth}
+					\centering
+					\includegraphics[width=\linewidth,height=0.88\textheight,keepaspectratio]{#1}\\[0.75em]
+					#2%
+				\end{minipage}%
+			}%
+			\vspace*{\fill}%
+		}
+		\planfig{figures/financial.png}{Financial summary}
+		\planfig{figures/workers.png}{Worker schedule}
+		\planfig{figures/purchases.png}{Purchase plan}
+		\planfig{figures/production-1.png}{Production plan}
+		\planfig{figures/production-2.png}{Production plan, continued}
+		\planfig{figures/packing.png}{Packing plan}
+		\planfig{figures/shipments.png}{Shipment and delivery plan}
+		\planfig{figures/courier.png}{Courier transfers}
+		\planfig{figures/demand.png}{Demand and shortages}
 	\end{solution}
 \end{problem*}
 
